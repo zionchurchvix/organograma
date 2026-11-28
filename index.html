@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mapas Mentais · Zion Vitória</title>
+<style>
+@font-face{font-family:P;src:url(Poppins-Regular.ttf);font-weight:400}
+@font-face{font-family:P;src:url(Poppins-Medium.ttf);font-weight:500}
+@font-face{font-family:P;src:url(Poppins-SemiBold.ttf);font-weight:600}
+:root{--verde:#0e8c80;--escuro:#07564f;--claro:#e6f3f1;--txt:#2f3534;--cinza:#7c8685;--linha:#d5e6e3}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:P,sans-serif;color:var(--txt);overflow:hidden;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+button{font:500 13px P,sans-serif;cursor:pointer}
+
+header{flex:none;height:60px;background:var(--escuro);color:#fff;display:flex;align-items:center;gap:14px;padding:0 20px}
+header img{height:30px}
+header i{width:1px;height:26px;background:rgba(255,255,255,.25)}
+.marca{font:600 17px P,sans-serif;white-space:nowrap}
+header .sp{flex:1}
+header button{background:rgba(255,255,255,.13);color:#fff;border:0;border-radius:8px;padding:8px 14px}
+header button:hover{background:rgba(255,255,255,.24)}
+.seg{display:flex;background:rgba(255,255,255,.13);border-radius:8px;padding:3px}
+header .seg button{background:none;padding:5px 11px;border-radius:6px}
+header .seg button.at{background:#fff;color:var(--escuro)}
+header .local{font:500 11px P,sans-serif;letter-spacing:.24em;opacity:.7;white-space:nowrap}
+
+#palco{flex:1;position:relative;overflow:hidden;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
+  background:#f6faf9 radial-gradient(var(--linha) 1.2px,transparent 1.2px) 0 0/26px 26px}
+#palco.pan{cursor:grabbing}
+#mundo{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
+#mundo svg{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+#mundo path{fill:none;stroke-linecap:round}
+
+.n{position:absolute;width:max-content;max-width:300px;white-space:pre-wrap;overflow-wrap:anywhere;cursor:pointer;--c:var(--verde)}
+.n .t{display:block;outline:0;min-width:16px}
+.n .t:empty::before{content:'Novo tópico';opacity:.4}
+.n .t[contenteditable=plaintext-only]{cursor:text;user-select:text;-webkit-user-select:text}
+.d0{background:var(--c);color:#fff;font:600 20px/28px P,sans-serif;padding:16px 30px;border-radius:26px;text-align:center;box-shadow:0 6px 18px rgba(7,86,79,.22)}
+.d1{background:#fff;border:2px solid var(--c);font:600 15px/22px P,sans-serif;padding:7px 16px;border-radius:12px;text-align:center}
+.d2{font:400 14px/21px P,sans-serif;padding:3px 8px 4px;border-bottom:2px solid var(--c)}
+.n.sel{box-shadow:0 0 0 3px rgba(14,140,128,.38)}
+.d2.sel{background:var(--claro);border-radius:6px 6px 0 0}
+.n.alvo{box-shadow:0 0 0 3px #c0703a}
+.n.arr{opacity:.55;pointer-events:none;z-index:5}
+.nota .t::after{content:'  ≡';color:var(--c);font-weight:600}
+.tg{position:absolute;top:50%;right:-19px;transform:translateY(-50%);width:18px;height:18px;border-radius:50%;background:#fff;border:1.5px solid var(--c);
+  color:var(--c);font:600 10px/15px P,sans-serif;text-align:center;display:none}
+.d2 .tg{top:100%}
+.esq .tg{right:auto;left:-19px}
+.n:hover .tg,.n.sel .tg,.n.col .tg{display:block}
+.n.sel{z-index:4}
+.v .d2{background:#fff;border:1.5px solid var(--c);border-radius:8px;padding:4px 10px;text-align:center}
+.v .d2.sel{background:var(--claro);border-radius:8px}
+.v .tg{top:auto;bottom:-19px;right:auto;left:50%;transform:translateX(-50%)}
+.mais{position:absolute;width:20px;height:20px;padding:0;border:0;border-radius:50%;background:var(--verde);color:#fff;font:600 15px/20px P,sans-serif;text-align:center;box-shadow:0 2px 6px rgba(7,86,79,.3)}
+.mais:hover{background:var(--escuro)}
+.mais.cima{left:50%;margin-left:-10px;top:-24px}
+.mais.baixo{left:50%;margin-left:-10px;bottom:-24px}
+.mais.dir{top:50%;margin-top:-10px;right:-24px}
+.mais.esqd{top:50%;margin-top:-10px;left:-24px}
+.mais.dir.longe{right:-46px}.mais.esqd.longe{left:-46px}.mais.baixo.longe{bottom:-46px}
+
+.b{background:#fff;border:1px solid var(--linha);border-radius:8px;padding:7px 11px;color:var(--txt)}
+.b:hover{background:var(--claro)}
+.b.p{background:var(--verde);border-color:var(--verde);color:#fff}
+.b.p:hover{background:var(--escuro)}
+.b:disabled{opacity:.4;cursor:default}
+
+#painel{position:absolute;right:16px;top:16px;width:236px;background:#fff;border:1px solid var(--linha);border-radius:14px;padding:6px 14px 14px;box-shadow:0 8px 24px rgba(7,86,79,.10)}
+#painel h4,dialog h4{margin:12px 0 7px;font:600 10px P,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--cinza)}
+.lin{display:flex;gap:6px;margin-bottom:6px}
+.lin .b{flex:1;padding:7px 4px}
+#cores{display:flex;flex-wrap:wrap;gap:7px}
+#cores button{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--linha);padding:0;font-size:10px;color:var(--cinza)}
+#cores button.at{box-shadow:0 0 0 2px var(--txt)}
+#nota{width:100%;height:84px;resize:vertical;border:1px solid var(--linha);border-radius:8px;padding:8px;font:400 13px/19px P,sans-serif;color:var(--txt)}
+#nota:focus{outline:0;border-color:var(--verde)}
+
+#ctl{position:absolute;left:16px;bottom:16px;display:flex;gap:6px}
+#zoom{min-width:58px}
+#dica{position:absolute;right:20px;bottom:24px;font:400 12px P,sans-serif;color:var(--cinza);white-space:nowrap;pointer-events:none}
+@media(max-width:1150px){#dica{display:none}}
+
+dialog{border:0;border-radius:16px;padding:22px 24px;width:460px;max-width:92vw;font-family:P,sans-serif;color:var(--txt);box-shadow:0 20px 60px rgba(7,86,79,.3)}
+dialog::backdrop{background:rgba(7,86,79,.35)}
+dialog h3{margin:0;font:600 18px P,sans-serif;color:var(--escuro)}
+#lista{max-height:46vh;overflow:auto;margin-bottom:16px}
+.lm{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--linha);padding:5px 0}
+.lm .nome{flex:1;text-align:left;background:none;border:0;padding:8px 6px;border-radius:8px;font:500 14px P,sans-serif;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lm .nome:hover{background:var(--claro)}
+.lm.at .nome{color:var(--verde);font-weight:600}
+.ac{display:flex;gap:6px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header>
+  <img src="zion_logo_branco.png" alt="Zion">
+  <i></i>
+  <span class="marca">Zion Vitória</span>
+  <span class="sp"></span>
+  <span class="seg" title="Modelo do mapa"><button id="mH">Horizontal</button><button id="mV">Vertical</button></span>
+  <button id="bMapas">Meus mapas</button>
+  <button id="bPng">Baixar imagem</button>
+</header>
+
+<div id="palco">
+  <div id="mundo"><svg></svg><div id="nos"></div></div>
+
+  <aside id="painel">
+    <h4>Tópico</h4>
+    <div class="lin"><button class="b p" id="bFilho">+ Filho</button><button class="b" id="bIrmao">+ Irmão</button></div>
+    <div class="lin"><button class="b" id="bSobe">Subir</button><button class="b" id="bDesce">Descer</button><button class="b" id="bApaga">Apagar</button></div>
+    <h4>Cor</h4>
+    <div id="cores"></div>
+    <h4>Nota</h4>
+    <textarea id="nota" placeholder="Anotação deste tópico"></textarea>
+  </aside>
+
+  <div id="ctl">
+    <button class="b" id="bMenos">−</button><button class="b" id="zoom">100%</button><button class="b" id="bMais">+</button>
+    <button class="b" id="bCentro">Centralizar</button>
+    <button class="b" id="bDesf">Desfazer</button><button class="b" id="bRef">Refazer</button>
+  </div>
+  <div id="dica">Clique no + para criar ao redor · Tab filho · Enter irmão · duplo clique edita · Espaço recolhe · Delete apaga · arraste um tópico para outro</div>
+</div>
+
+<dialog id="dlg">
+  <h3>Meus mapas</h3>
+  <h4>Abrir</h4>
+  <div id="lista"></div>
+  <div class="ac">
+    <button class="b p" id="bNovoH">Novo horizontal</button>
+    <button class="b p" id="bNovoV">Novo vertical</button>
+    <button class="b" id="bAbrir">Abrir arquivo</button>
+    <button class="b" id="bSalvar">Salvar arquivo</button>
+    <span style="flex:1"></span>
+    <button class="b" id="bFechar">Fechar</button>
+  </div>
+  <input type="file" id="arq" accept=".json,application/json" hidden>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const palco = $('palco'), mundo = $('mundo'), nos = $('nos'), svg = mundo.querySelector('svg'), dlg = $('dlg');
+const CORES = ['#0e8c80', '#c0703a', '#07564f', '#3f7cac', '#b8892b', '#8a5a83', '#5d8a3a', '#c4453c'];
+const KEY = 'zion-mapas', HG = 60, TESTE = location.hash === '#teste';
+const uid = () => Math.random().toString(36).slice(2, 10);
+const no = (text, ...children) => ({ id: uid(), text, children });
+
+const exemplo = () => ({ id: uid(), title: 'Hospitalidade', root:
+  no('Hospitalidade\nZion Vitória',
+    no('Itinerário do convidado', no('Capa'), no('Boas-vindas'), no('Voos'), no('Hospedagem'), no('Trajetos'), no('Um dia por página'), no('Informações')),
+    no('Cronograma do driver', no('Horários de saída'), no('Restaurantes'), no('Logística completa')),
+    no('Reembolso', no('Nota fiscal no CNPJ'), no('E-mail ao financeiro'), no('Recibo de Uber')),
+    no('Materiais', no('Guia Espírito Santo'), no('Zion Vitória')),
+    no('Equipe', no('Drivers'), no('Áreas executivas')),
+    no('Padrões de horário', no('Hotel ↔ FDV: 15 min'), no('Passagem de som 1h antes'), no('Check-in 2h antes do voo'))) });
+const novoMapa = modelo => ({ id: uid(), title: 'Novo mapa', modelo, root: no('Tema central') });
+
+// entrada de arquivo é fronteira de confiança: só passa texto, nota e cor #rrggbb
+const limpa = n => ({ id: uid(), text: String(n?.text ?? ''), collapsed: !!n?.collapsed,
+  color: /^#[0-9a-f]{6}$/i.test(n?.color) ? n.color : undefined, lado: n?.lado === 1 || n?.lado === -1 ? n.lado : undefined, note: n?.note ? String(n.note) : undefined,
+  children: (Array.isArray(n?.children) ? n.children : []).map(limpa) });
+
+let S = null;
+if (!TESTE) try { S = JSON.parse(localStorage.getItem(KEY)); } catch {}
+if (!S?.maps?.length) { const m = exemplo(); S = { maps: [m], cur: m.id }; }
+const mapa = () => S.maps.find(m => m.id === S.cur) || S.maps[0];
+const nome = m => m.root.text.replace(/\s+/g, ' ').trim() || 'Sem título';   // o nome do mapa é o tema central
+const vert = () => mapa().modelo === 'v';   // 'v' = de cima para baixo; sem valor = horizontal
+const salvar = () => { if (!TESTE) try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+
+let sel = mapa().root.id, edit = null, desf = [], ref = [], ptr = null;
+const V = { x: 0, y: 0, z: 1 }, IDX = new Map(), EL = new Map();
+const I = id => IDX.get(id);
+
+// ---------- desenho ----------
+function render() {
+  const r = mapa().root, meio = Math.ceil(r.children.length / 2), v = vert();
+  IDX.clear(); EL.clear(); nos.textContent = ''; nos.className = v ? 'v' : '';
+  $('mH').classList.toggle('at', !v); $('mV').classList.toggle('at', v);
+  if (!v) {   // ramo sem lado: mapa antigo divide ao meio uma única vez; tópico novo vai para o lado mais vazio
+    const k = r.children, tem = k.some(c => c.lado), n = l => k.filter(c => c.lado === l).length;
+    k.forEach((c, i) => c.lado ||= !tem ? (i < meio ? 1 : -1) : n(1) <= n(-1) ? 1 : -1);
+  }
+  (function w(n, p, d, dir, cor) {
+    IDX.set(n.id, { n, p, d, dir, cor });
+    n.children.forEach((c, i) => w(c, n, d + 1, d ? dir : v ? 1 : c.lado, c.color || (d ? cor : CORES[i % CORES.length])));
+  })(r, null, 0, 1, r.color || '#07564f');
+  (function w(n) {
+    const { d, dir, cor } = I(n.id), fechado = n.collapsed && n.children.length && d;
+    const e = document.createElement('div'), t = document.createElement('span');
+    e.className = `n d${Math.min(d, 2)}${dir < 0 ? ' esq' : ''}${fechado ? ' col' : ''}${n.note ? ' nota' : ''}`;
+    e.dataset.id = n.id; e.style.setProperty('--c', cor);
+    t.className = 't'; t.textContent = n.text; e.append(t);
+    if (n.note) e.title = n.note;
+    if (n.children.length && d) {
+      const g = document.createElement('b'), conta = n => n.children.reduce((s, c) => s + 1 + conta(c), 0);
+      g.className = 'tg'; g.textContent = fechado ? conta(n) : '–'; e.append(g);
+    }
+    nos.append(e); EL.set(n.id, e);
+    if (!fechado) n.children.forEach(w);
+  })(r);
+  if (!IDX.has(sel)) sel = r.id;
+  while (!EL.has(sel)) sel = I(sel).p.id;
+  EL.get(sel).classList.add('sel');
+  botoes(); layout(); painel(); salvar();
+}
+
+const curva = (p, c) => {
+  if (vert()) { const px = p.x + p.w / 2, py = p.y + p.h, cx = c.x + c.w / 2, m = (py + c.y) / 2; return `M${px},${py}C${px},${m} ${cx},${m} ${cx},${c.y}`; }
+  const px = c.dir > 0 ? p.x + p.w : p.x, py = p.d >= 2 ? p.y + p.h - 1 : p.y + p.h / 2;
+  const cx = c.dir > 0 ? c.x : c.x + c.w, cy = c.d >= 2 ? c.y + c.h - 1 : c.y + c.h / 2, m = (px + cx) / 2;
+  return `M${px},${py}C${m},${py} ${m},${cy} ${cx},${cy}`;
+};
+
+function layout() {
+  const r = mapa().root, v = vert(), vis = n => n.children.filter(c => EL.has(c.id));
+  for (const [id, e] of EL) { const i = I(id); i.w = e.offsetWidth; i.h = e.offsetHeight; }
+  // st = espaço do ramo no eixo em que os irmãos se enfileiram (altura no horizontal, largura no de cima para baixo)
+  const gap = k => k.length ? (I(k[0].id).d === 1 ? 30 : 16) : 0;
+  const total = k => k.reduce((s, c) => s + I(c.id).st, 0) + gap(k) * Math.max(0, k.length - 1);
+  const mede = n => { const k = vis(n), i = I(n.id); k.forEach(mede); return i.st = Math.max(v ? i.w : i.h, total(k)); };
+  const coluna = (k, borda, centro, dir) => {   // borda = onde os filhos começam no eixo da profundidade
+    let a = centro - total(k) / 2;
+    for (const c of k) {
+      const i = I(c.id), m = a + i.st / 2;
+      if (v) { i.x = m - i.w / 2; i.y = borda; coluna(vis(c), i.y + i.h + HG, m, 1); }
+      else { i.x = dir > 0 ? borda : borda - i.w; i.y = m - i.h / 2; coluna(vis(c), dir > 0 ? i.x + i.w + HG : i.x - HG, m, dir); }
+      a += i.st + gap(k);
+    }
+  };
+  mede(r);
+  const R = I(r.id); R.x = -R.w / 2; R.y = -R.h / 2;
+  if (v) coluna(vis(r), R.h / 2 + HG, 0, 1);
+  else { coluna(vis(r).filter(c => I(c.id).dir > 0), R.w / 2 + HG, 0, 1); coluna(vis(r).filter(c => I(c.id).dir < 0), -R.w / 2 - HG, 0, -1); }
+  let d = '';
+  for (const [id, e] of EL) {
+    const i = I(id); e.style.left = i.x + 'px'; e.style.top = i.y + 'px';
+    if (i.p) d += `<path d="${curva(I(i.p.id), i)}" stroke="${i.cor}" stroke-width="${i.d === 1 ? 3 : 2}"/>`;
+  }
+  svg.innerHTML = d;
+}
+
+function limites() {
+  let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
+  for (const [id] of EL) { const i = I(id); a = Math.min(a, i.x); b = Math.min(b, i.y); c = Math.max(c, i.x + i.w); d = Math.max(d, i.y + i.h); }
+  return { x: a, y: b, w: c - a, h: d - b };
+}
+function aplica() { mundo.style.transform = `translate(${V.x}px,${V.y}px) scale(${V.z})`; $('zoom').textContent = Math.round(V.z * 100) + '%'; }
+function centralizar() {
+  const B = limites(), W = palco.clientWidth - (palco.clientWidth > 900 ? 260 : 0), H = palco.clientHeight;
+  V.z = Math.max(.2, Math.min(1, (W - 80) / B.w, (H - 110) / B.h));
+  V.x = W / 2 - (B.x + B.w / 2) * V.z; V.y = H / 2 - (B.y + B.h / 2) * V.z; aplica();
+}
+function zoomEm(f, mx = palco.clientWidth / 2, my = palco.clientHeight / 2) {
+  const z = Math.max(.2, Math.min(2.5, V.z * f));
+  V.x = mx - (mx - V.x) * z / V.z; V.y = my - (my - V.y) * z / V.z; V.z = z; aplica();
+}
+
+// ---------- alterações ----------
+function mudar(f) { desf.push(JSON.stringify(mapa())); if (desf.length > 100) desf.shift(); ref.length = 0; f(); render(); }
+function voltar(de, para) {
+  fimEdicao(); if (!de.length) return;
+  para.push(JSON.stringify(mapa())); const m = JSON.parse(de.pop());
+  S.maps[S.maps.findIndex(x => x.id === m.id)] = m; render();
+}
+function selecionar(id) { EL.get(sel)?.classList.remove('sel'); sel = id; EL.get(id).classList.add('sel'); botoes(); painel(); }
+function editar(id, texto) {
+  const t = EL.get(id).firstChild; edit = id;
+  if (texto != null) t.textContent = texto;
+  t.contentEditable = 'plaintext-only'; t.focus();
+  const r = document.createRange(); r.selectNodeContents(t); if (texto != null) r.collapse(false);
+  getSelection().removeAllRanges(); getSelection().addRange(r); layout();
+}
+function fimEdicao(grava = true) {
+  if (!edit) return;
+  const n = I(edit).n, v = EL.get(edit).firstChild.innerText.replace(/\n+$/, ''); edit = null;
+  if (grava && v !== n.text) mudar(() => n.text = v); else render();
+}
+function novo(pai, pos, lado) {
+  const nn = no(''); nn.lado = lado;
+  mudar(() => { pai.children.splice(pos ?? pai.children.length, 0, nn); pai.collapsed = false; sel = nn.id; });
+  editar(nn.id);
+}
+const filho = () => { fimEdicao(); novo(I(sel).n); };
+// onde: frente = filho · tras = entra entre o tópico e o pai · antes/depois = irmão. Na raiz horizontal, frente/tras = lado direito/esquerdo
+function criar(onde) {
+  fimEdicao(); const i = I(sel), n = i.n, p = i.p, nn = no('');
+  mudar(() => {
+    if (onde === 'frente' || !p) {
+      if (!p && !vert()) nn.lado = onde === 'tras' ? -1 : 1;
+      n.children.push(nn); n.collapsed = false;
+    } else if (onde === 'tras') { nn.children = [n]; nn.lado = n.lado; p.children[p.children.indexOf(n)] = nn; }
+    else { nn.lado = n.lado; p.children.splice(p.children.indexOf(n) + (onde === 'depois'), 0, nn); }
+    sel = nn.id;
+  });
+  editar(nn.id);
+}
+function botoes() {
+  nos.querySelectorAll('.mais').forEach(b => b.remove());
+  const i = I(sel), e = EL.get(sel), v = vert(), tem = e.querySelector('.tg');
+  const lados = !i.p ? (v ? { baixo: 'frente' } : { dir: 'frente', esqd: 'tras' })
+    : v ? { baixo: 'frente', cima: 'tras', esqd: 'antes', dir: 'depois' }
+    : { [i.dir > 0 ? 'dir' : 'esqd']: 'frente', [i.dir > 0 ? 'esqd' : 'dir']: 'tras', cima: 'antes', baixo: 'depois' };
+  for (const [c, onde] of Object.entries(lados)) {
+    const b = document.createElement('button');
+    b.className = `mais ${c}${onde === 'frente' && tem ? ' longe' : ''}`; b.dataset.o = onde; b.textContent = '+';
+    b.title = { frente: 'Criar tópico na frente', tras: i.p ? 'Criar tópico atrás' : 'Criar tópico deste lado', antes: 'Criar tópico antes', depois: 'Criar tópico depois' }[onde];
+    e.append(b);
+  }
+}
+const irmao = () => { fimEdicao(); const i = I(sel); i.p ? novo(i.p, i.p.children.indexOf(i.n) + 1, i.n.lado) : novo(i.n); };
+function apagar() {
+  fimEdicao(); const i = I(sel); if (!i.p) return;
+  mudar(() => { const k = i.p.children, x = k.indexOf(i.n); k.splice(x, 1); sel = (k[x] || k[x - 1] || i.p).id; });
+}
+function mover(s) {
+  fimEdicao(); const i = I(sel); if (!i.p) return;
+  const k = i.p.children, x = k.indexOf(i.n), y = x + s; if (y < 0 || y >= k.length) return;
+  mudar(() => { k[x] = k[y]; k[y] = i.n; });
+}
+function recolher(id) { fimEdicao(); const i = I(id); if (i.p && i.n.children.length) mudar(() => i.n.collapsed = !i.n.collapsed); }
+function nav(k) {
+  const v = vert(), i = I(sel), eixo = (v ? { ArrowDown: 1, ArrowUp: -1 } : { ArrowRight: 1, ArrowLeft: -1 })[k];
+  if (eixo) {   // seta no eixo da profundidade: filho ou pai
+    if (!i.p) { const c = i.n.children.find(c => v ? eixo > 0 : I(c.id).dir === eixo); return c && selecionar(c.id); }
+    if (eixo !== (v ? 1 : i.dir)) return selecionar(i.p.id);
+    if (!i.n.children.length) return;
+    return EL.has(i.n.children[0].id) ? selecionar(i.n.children[0].id) : recolher(sel);
+  }
+  const s = /Down|Right/.test(k) ? 1 : -1, pos = j => v ? j.x + j.w / 2 : j.y + j.h / 2; let melhor, md = 1e9;
+  for (const [id] of EL) {
+    const j = I(id), dd = (pos(j) - pos(i)) * s;
+    if (j.d === i.d && j.dir === i.dir && dd > 0 && dd < md) { md = dd; melhor = id; }
+  }
+  if (melhor) selecionar(melhor);
+}
+const dentro = (a, b) => { for (let x = I(b); x; x = x.p && I(x.p.id)) if (x.n.id === a) return true; return false; };
+
+// ---------- painel ----------
+function painel() {
+  const i = I(sel);
+  $('nota').value = i.n.note || '';
+  for (const b of $('cores').children) b.classList.toggle('at', (b.dataset.c || undefined) === i.n.color);
+  for (const id of ['bApaga', 'bSobe', 'bDesce']) $(id).disabled = !i.p;
+}
+for (const c of ['', ...CORES]) {
+  const b = document.createElement('button'); b.dataset.c = c; b.title = c ? 'Cor do ramo' : 'Cor automática';
+  c ? b.style.background = c : b.textContent = 'A';
+  b.onclick = () => { fimEdicao(); const n = I(sel).n; mudar(() => n.color = c || undefined); };
+  $('cores').append(b);
+}
+$('nota').onchange = e => { const n = I(sel).n, v = e.target.value.trim(); if (v !== (n.note || '')) mudar(() => n.note = v || undefined); };
+const modelo = m => { fimEdicao(); if (vert() === (m === 'v')) return; mudar(() => mapa().modelo = m); centralizar(); };
+$('mH').onclick = () => modelo('h'); $('mV').onclick = () => modelo('v');
+$('bFilho').onclick = filho; $('bIrmao').onclick = irmao; $('bApaga').onclick = apagar;
+$('bSobe').onclick = () => mover(-1); $('bDesce').onclick = () => mover(1);
+$('bMenos').onclick = () => zoomEm(1 / 1.2); $('bMais').onclick = () => zoomEm(1.2);
+$('zoom').onclick = () => zoomEm(1 / V.z); $('bCentro').onclick = centralizar;
+$('bDesf').onclick = () => voltar(desf, ref); $('bRef').onclick = () => voltar(ref, desf);
+// botão não rouba o foco: Enter/Tab continuam valendo para o mapa
+document.addEventListener('mousedown', e => { if (e.target.closest('button') && !dlg.open) e.preventDefault(); });
+
+// ---------- mouse ----------
+palco.addEventListener('pointerdown', e => {
+  if (e.button || e.target.closest('#painel,#ctl')) return;
+  const el = e.target.closest('.n');
+  const m = e.target.closest('.mais'); if (m) return criar(m.dataset.o);
+  if (e.target.closest('.tg')) return recolher(el.dataset.id);
+  if (el && el.dataset.id === edit) return;
+  fimEdicao(); document.activeElement.blur();
+  if (el) selecionar(el.dataset.id);
+  ptr = el && I(el.dataset.id).p ? { no: el.dataset.id, x: e.clientX, y: e.clientY } : { x: e.clientX, y: e.clientY, vx: V.x, vy: V.y };
+  try { palco.setPointerCapture(e.pointerId); } catch {}
+});
+palco.addEventListener('pointermove', e => {
+  if (!ptr) return;
+  const dx = e.clientX - ptr.x, dy = e.clientY - ptr.y;
+  if (!ptr.no) { V.x = ptr.vx + dx; V.y = ptr.vy + dy; palco.classList.add('pan'); return aplica(); }
+  if (!ptr.mov && Math.hypot(dx, dy) < 6) return;
+  ptr.mov = true;
+  const i = I(ptr.no), el = EL.get(ptr.no);
+  el.classList.add('arr'); el.style.left = i.x + dx / V.z + 'px'; el.style.top = i.y + dy / V.z + 'px';
+  nos.querySelector('.alvo')?.classList.remove('alvo');
+  const a = document.elementFromPoint(e.clientX, e.clientY)?.closest('.n');
+  ptr.alvo = a && !dentro(ptr.no, a.dataset.id) ? a.dataset.id : null;
+  if (ptr.alvo) a.classList.add('alvo');
+});
+const solta = () => {
+  const p = ptr; ptr = null; palco.classList.remove('pan');
+  if (!p?.mov) return;
+  const i = I(p.no), alvo = p.alvo && I(p.alvo).n;
+  if (alvo && alvo !== i.p) mudar(() => { i.p.children.splice(i.p.children.indexOf(i.n), 1); delete i.n.lado; alvo.children.push(i.n); alvo.collapsed = false; });
+  else render();
+};
+palco.addEventListener('pointerup', solta); palco.addEventListener('pointercancel', solta);
+palco.addEventListener('dblclick', e => {
+  const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('.n');
+  if (el && el.dataset.id !== edit) editar(el.dataset.id);
+});
+palco.addEventListener('wheel', e => {
+  if (e.target.closest('#painel')) return;
+  e.preventDefault(); const r = palco.getBoundingClientRect();
+  zoomEm(Math.exp(-e.deltaY * .0015), e.clientX - r.left, e.clientY - r.top);
+}, { passive: false });
+nos.addEventListener('input', layout);
+nos.addEventListener('focusout', () => fimEdicao());
+
+// ---------- teclado ----------
+document.addEventListener('keydown', e => {
+  if (dlg.open) return;
+  const k = e.key, cmd = e.metaKey || e.ctrlKey;
+  if (edit) {
+    if (k === 'Enter' && !e.shiftKey) { e.preventDefault(); fimEdicao(); }
+    else if (k === 'Escape') fimEdicao(false);
+    else if (k === 'Tab') { e.preventDefault(); filho(); }
+    return;
+  }
+  if (e.target.matches('input,textarea')) { if (k === 'Escape') e.target.blur(); return; }
+  if (cmd && k.toLowerCase() === 'z') { e.preventDefault(); return e.shiftKey ? voltar(ref, desf) : voltar(desf, ref); }
+  if (cmd && k.toLowerCase() === 'y') { e.preventDefault(); return voltar(ref, desf); }
+  if (cmd) return;
+  const acao = { Tab: filho, Insert: filho, Enter: irmao, Delete: apagar, Backspace: apagar, F2: () => editar(sel), ' ': () => recolher(sel) }[k];
+  if (acao) { e.preventDefault(); return acao(); }
+  if (k.startsWith('Arrow')) { e.preventDefault(); return e.altKey ? mover(/Up|Left/.test(k) ? -1 : 1) : nav(k); }
+  if (k.length === 1 && !e.altKey) { e.preventDefault(); editar(sel, k); }
+});
+
+// ---------- mapas e arquivos ----------
+function abrirMapa(id) { S.cur = id; desf = []; ref = []; sel = mapa().root.id; render(); centralizar(); }
+function listar() {
+  $('lista').textContent = '';
+  for (const m of S.maps) {
+    const l = document.createElement('div'), a = document.createElement('button'), x = document.createElement('button');
+    l.className = 'lm' + (m.id === S.cur ? ' at' : '');
+    a.className = 'nome'; a.textContent = nome(m); a.onclick = () => { abrirMapa(m.id); dlg.close(); };
+    x.className = 'b'; x.textContent = 'Apagar';
+    x.onclick = () => {
+      if (x.textContent === 'Apagar') return x.textContent = 'Confirmar';
+      S.maps = S.maps.filter(k => k !== m); if (!S.maps.length) S.maps.push(novoMapa());
+      if (S.cur === m.id) abrirMapa(S.maps[0].id); else salvar();
+      listar();
+    };
+    l.append(a, x); $('lista').append(l);
+  }
+}
+const baixar = (blob, nome) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+const nomeArq = () => nome(mapa()).replace(/[\\/:*?"<>|]/g, ' ').trim() || 'mapa';
+$('bMapas').onclick = () => { fimEdicao(); listar(); dlg.showModal(); };
+$('bFechar').onclick = () => dlg.close();
+for (const [b, mod] of [['bNovoH', 'h'], ['bNovoV', 'v']]) $(b).onclick = () => { const m = novoMapa(mod); S.maps.push(m); abrirMapa(m.id); dlg.close(); editar(m.root.id); };
+$('bSalvar').onclick = () => baixar(new Blob([JSON.stringify(mapa(), null, 1)], { type: 'application/json' }), nomeArq() + '.json');
+$('bAbrir').onclick = () => $('arq').click();
+$('arq').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text()); if (!j?.root) throw 0;
+    const m = { id: uid(), title: String(j.title || f.name.replace(/\.json$/i, '')), modelo: j.modelo === 'v' ? 'v' : 'h', root: limpa(j.root) };
+    m.root.collapsed = false; S.maps.push(m); abrirMapa(m.id); dlg.close();
+  } catch { $('bAbrir').textContent = 'Arquivo inválido'; setTimeout(() => $('bAbrir').textContent = 'Abrir arquivo', 2500); }
+};
+
+// ---------- imagem ----------
+function quebra(g, txt, max) {
+  // ponytail: quebra por palavra medida no canvas; pode diferir do navegador em palavra maior que a caixa
+  const out = [];
+  for (const par of txt.split('\n')) {
+    let l = '';
+    for (const w of par.split(' ')) { const t = l ? l + ' ' + w : w; if (l && g.measureText(t).width > max) { out.push(l); l = w; } else l = t; }
+    out.push(l);
+  }
+  return out;
+}
+async function imagem() {
+  fimEdicao(); await document.fonts.ready;
+  const B = limites(), m = 60, s = 2, c = document.createElement('canvas'), g = c.getContext('2d');
+  c.width = (B.w + 2 * m) * s; c.height = (B.h + 2 * m + 30) * s;
+  g.scale(s, s); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#7c8685'; g.font = '500 13px P, sans-serif'; g.fillText('Zion Vitória', m, B.h + 2 * m + 6);
+  g.translate(m - B.x, m - B.y); g.lineCap = 'round'; g.textBaseline = 'middle';
+  for (const [id] of EL) { const i = I(id); if (!i.p) continue; g.strokeStyle = i.cor; g.lineWidth = i.d === 1 ? 3 : 2; g.stroke(new Path2D(curva(I(i.p.id), i))); }
+  for (const [id, e] of EL) {
+    const i = I(id), cs = getComputedStyle(e), px = v => parseFloat(cs[v]), caixa = i.d < 2 || vert();
+    if (caixa) {
+      g.beginPath(); g.roundRect(i.x + 1, i.y + 1, i.w - 2, i.h - 2, px('borderTopLeftRadius'));
+      g.fillStyle = i.d ? '#fff' : i.cor; g.fill();
+      if (i.d) { g.strokeStyle = i.cor; g.lineWidth = px('borderTopWidth'); g.stroke(); }
+    } else { g.fillStyle = i.cor; g.fillRect(i.x, i.y + i.h - 2, i.w, 2); }
+    g.font = `${cs.fontWeight} ${cs.fontSize} P, sans-serif`; g.fillStyle = i.d ? '#2f3534' : '#fff';
+    const esq = i.x + px('borderLeftWidth') + px('paddingLeft'), larg = i.w - 2 * (px('borderLeftWidth') + px('paddingLeft')), lh = px('lineHeight');
+    g.textAlign = caixa ? 'center' : 'left';
+    quebra(g, i.n.text, larg + 1).forEach((l, k) =>
+      g.fillText(l, caixa ? esq + larg / 2 : esq, i.y + px('borderTopWidth') + px('paddingTop') + lh * (k + .5)));
+  }
+  return c;
+}
+$('bPng').onclick = async () => (await imagem()).toBlob(b => baixar(b, nomeArq() + '.png'));
+
+// ---------- início ----------
+render(); centralizar();
+document.fonts.ready.then(() => { layout(); centralizar(); if (TESTE) teste(); });
+
+function teste() {
+  // file:///.../index.html#teste — não lê nem grava o localStorage
+  const semSobrepor = () => {
+    const v = [...EL.keys()].map(I);
+    for (const a of v) for (const b of v)
+      if (a !== b && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) throw `sobreposição: ${a.n.text} × ${b.n.text}`;
+  };
+  try {
+    semSobrepor();
+    let r = mapa().root; const a = r.children[0], total = IDX.size;
+    mudar(() => { for (let k = 0; k < 25; k++) a.children[2].children.push(no('Tópico de teste com texto comprido para forçar a quebra de linha ' + k)); });
+    semSobrepor();
+    mudar(() => a.collapsed = true); semSobrepor();
+    console.assert(!EL.has(a.children[0].id), 'ramo recolhido continua visível');
+    voltar(desf, ref); voltar(desf, ref);
+    if (IDX.size !== total) throw 'desfazer não restaurou o mapa';
+    // teclado: Tab cria e edita, Enter grava, Enter cria irmão, Esc sai, Delete apaga
+    const tecla = k => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+    r = mapa().root; selecionar(r.id); tecla('Tab');  // desfazer troca o objeto do mapa
+    if (!edit || document.activeElement !== EL.get(edit).firstChild) throw 'Tab não abriu a edição';
+    EL.get(edit).firstChild.textContent = 'abc'; tecla('Enter');
+    if (edit || I(sel).n.text !== 'abc' || I(sel).p !== r) throw 'Enter não gravou o texto';
+    tecla('Enter'); if (!edit || IDX.size !== total + 2) throw 'Enter não criou irmão';
+    tecla('Escape'); tecla('Delete'); tecla('Delete');
+    if (IDX.size !== total) throw 'Delete não apagou';
+    // arrastar um tópico para cima de outro muda o pai
+    const de = r.children[1].children[0], para = r.children[2], centro = n => { const b = EL.get(n.id).getBoundingClientRect(); return { clientX: b.x + b.width / 2, clientY: b.y + b.height / 2, bubbles: true, pointerId: 1 }; };
+    EL.get(de.id).dispatchEvent(new PointerEvent('pointerdown', centro(de)));
+    palco.dispatchEvent(new PointerEvent('pointermove', centro(para)));
+    palco.dispatchEvent(new PointerEvent('pointerup', centro(para)));
+    if (I(de.id).p !== para) throw 'arrastar não mudou o pai';
+    voltar(desf, ref); if (I(de.id).p.id !== r.children[1].id) throw 'desfazer do arraste falhou';
+    // modelo de cima para baixo e o + de trás (entra entre o tópico e o pai)
+    modelo('v'); semSobrepor();
+    const alvo = mapa().root.children[0]; selecionar(alvo.id);
+    if (nos.querySelectorAll('.mais').length !== 4) throw 'faltam os quatro +';
+    criar('tras'); fimEdicao(false);
+    if (I(sel).p !== mapa().root || I(sel).n.children[0].id !== alvo.id) throw 'criar atrás falhou';
+    semSobrepor(); voltar(desf, ref); voltar(desf, ref);
+    if (IDX.size !== total || vert()) throw 'desfazer do modelo falhou';
+    selecionar(mapa().root.id); criar('tras'); fimEdicao(false);
+    if (I(sel).dir !== -1 || I(sel).p !== mapa().root) throw '+ da esquerda da raiz não criou à esquerda';
+    semSobrepor(); voltar(desf, ref);
+    // cada + cria do lado em que está, nos dois lados do mapa, e ninguém troca de lado
+    const lados = () => mapa().root.children.map(c => c.id + I(c.id).dir).join();
+    for (const d of [1, -1]) {
+      const ramos = mapa().root.children.filter(c => I(c.id).dir === d);
+      for (const b of [ramos[0], ramos.at(-1), ramos[0].children[0]]) {
+        for (const onde of ['frente', 'tras', 'antes', 'depois']) {
+          const antes = lados(); selecionar(b.id);
+          const bt = nos.querySelector(`.mais[data-o=${onde}]`).getBoundingClientRect(), nb = EL.get(b.id).getBoundingClientRect();
+          const lx = Math.sign(Math.round(bt.x + bt.width / 2 - nb.x - nb.width / 2)), ly = Math.sign(Math.round(bt.y + bt.height / 2 - nb.y - nb.height / 2));
+          criar(onde); fimEdicao(false);
+          const q = I(sel), o = I(b.id), dx = Math.sign(q.x + q.w / 2 - o.x - o.w / 2), dy = Math.sign(q.y + q.h / 2 - o.y - o.h / 2);
+          if (q.dir !== d) throw `+ ${onde} em "${b.text}" criou do outro lado do mapa`;
+          if (lx ? dx !== lx : dy !== ly) throw `+ ${onde} em "${b.text}" criou na direção errada`;
+          semSobrepor(); voltar(desf, ref);
+          if (lados() !== antes) throw `+ ${onde} em "${b.text}" trocou ramos de lado`;
+        }
+      }
+    }
+    if (limpa({ text: 1, color: 'red" onload="x', children: 'x' }).color) throw 'cor inválida passou';
+    document.title = `TESTE OK ${total} tópicos`;
+  } catch (e) { document.title = 'TESTE FALHOU ' + e; }
+  centralizar();
+  // index.html?png#teste mostra a imagem exportada por cima da tela, para conferir
+  if (location.search.includes('v')) { modelo('v'); selecionar(mapa().root.children[1].id); }
+  else if (location.search.includes('s')) selecionar(mapa().root.children[1].id);
+  if (location.search.includes('png')) imagem().then(c => { c.style.cssText = 'position:fixed;inset:0;max-width:100%;max-height:100%;margin:auto;z-index:9'; document.body.append(c); });
+}
+</script>
+</body>
+</html>
