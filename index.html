@@ -201,9 +201,8 @@ function render() {
     nos.append(e); EL.set(n.id, e);
     if (!fechado) n.children.forEach(w);
   })(r);
-  if (!IDX.has(sel)) sel = r.id;
-  while (!EL.has(sel)) sel = I(sel).p.id;
-  EL.get(sel).classList.add('sel');
+  if (sel && !IDX.has(sel)) sel = r.id;   // sel = null: nada selecionado
+  if (sel) { while (!EL.has(sel)) sel = I(sel).p.id; EL.get(sel).classList.add('sel'); }
   botoes(); layout(); painel(); salvar();
 }
 
@@ -265,7 +264,7 @@ function voltar(de, para) {
   para.push(JSON.stringify(mapa())); const m = JSON.parse(de.pop());
   S.maps[S.maps.findIndex(x => x.id === m.id)] = m; render();
 }
-function selecionar(id) { EL.get(sel)?.classList.remove('sel'); sel = id; EL.get(id).classList.add('sel'); botoes(); painel(); }
+function selecionar(id) { EL.get(sel)?.classList.remove('sel'); sel = id; EL.get(id)?.classList.add('sel'); botoes(); painel(); }
 function editar(id, texto) {
   const t = EL.get(id).firstChild; edit = id;
   if (texto != null) t.textContent = texto;
@@ -299,6 +298,7 @@ function criar(onde) {
 }
 function botoes() {
   nos.querySelectorAll('.mais').forEach(b => b.remove());
+  if (!sel) return;
   const i = I(sel), e = EL.get(sel), v = vert(), tem = e.querySelector('.tg');
   const lados = !i.p ? (v ? { baixo: 'frente' } : { dir: 'frente', esqd: 'tras' })
     : v ? { baixo: 'frente', cima: 'tras', esqd: 'antes', dir: 'depois' }
@@ -340,6 +340,7 @@ const dentro = (a, b) => { for (let x = I(b); x; x = x.p && I(x.p.id)) if (x.n.i
 
 // ---------- painel ----------
 function painel() {
+  $('painel').hidden = !sel; if (!sel) return;
   const i = I(sel);
   $('nota').value = i.n.note || '';
   for (const b of $('cores').children) b.classList.toggle('at', (b.dataset.c || undefined) === i.n.color);
@@ -371,13 +372,13 @@ palco.addEventListener('pointerdown', e => {
   if (el && el.dataset.id === edit) return;
   fimEdicao(); document.activeElement.blur();
   if (el) selecionar(el.dataset.id);
-  ptr = el && I(el.dataset.id).p ? { no: el.dataset.id, x: e.clientX, y: e.clientY } : { x: e.clientX, y: e.clientY, vx: V.x, vy: V.y };
+  ptr = el && I(el.dataset.id).p ? { no: el.dataset.id, x: e.clientX, y: e.clientY } : { x: e.clientX, y: e.clientY, vx: V.x, vy: V.y, fundo: !el };
   try { palco.setPointerCapture(e.pointerId); } catch {}
 });
 palco.addEventListener('pointermove', e => {
   if (!ptr) return;
   const dx = e.clientX - ptr.x, dy = e.clientY - ptr.y;
-  if (!ptr.no) { V.x = ptr.vx + dx; V.y = ptr.vy + dy; palco.classList.add('pan'); return aplica(); }
+  if (!ptr.no) { if (Math.hypot(dx, dy) > 4) ptr.mov = true; V.x = ptr.vx + dx; V.y = ptr.vy + dy; palco.classList.add('pan'); return aplica(); }
   if (!ptr.mov && Math.hypot(dx, dy) < 6) return;
   ptr.mov = true;
   const i = I(ptr.no), el = EL.get(ptr.no);
@@ -389,7 +390,9 @@ palco.addEventListener('pointermove', e => {
 });
 const solta = () => {
   const p = ptr; ptr = null; palco.classList.remove('pan');
-  if (!p?.mov) return;
+  if (!p) return;
+  if (!p.no) { if (p.fundo && !p.mov) selecionar(null); return; }   // clique no fundo, sem arrastar, tira a seleção
+  if (!p.mov) return;
   const i = I(p.no), alvo = p.alvo && I(p.alvo).n;
   if (alvo && alvo !== i.p) mudar(() => { i.p.children.splice(i.p.children.indexOf(i.n), 1); delete i.n.lado; alvo.children.push(i.n); alvo.collapsed = false; });
   else render();
@@ -421,6 +424,8 @@ document.addEventListener('keydown', e => {
   if (cmd && k.toLowerCase() === 'z') { e.preventDefault(); return e.shiftKey ? voltar(ref, desf) : voltar(desf, ref); }
   if (cmd && k.toLowerCase() === 'y') { e.preventDefault(); return voltar(ref, desf); }
   if (cmd) return;
+  if (k === 'Escape') return selecionar(null);
+  if (!sel) { if (k === 'Tab' || k === 'Enter' || k.startsWith('Arrow')) { e.preventDefault(); selecionar(mapa().root.id); } return; }
   const acao = { Tab: filho, Insert: filho, Enter: irmao, Delete: apagar, Backspace: apagar, F2: () => editar(sel), ' ': () => recolher(sel) }[k];
   if (acao) { e.preventDefault(); return acao(); }
   if (k.startsWith('Arrow')) { e.preventDefault(); return e.altKey ? mover(/Up|Left/.test(k) ? -1 : 1) : nav(k); }
@@ -562,6 +567,17 @@ function teste() {
         }
       }
     }
+    // clicar no fundo tira a seleção; arrastar o fundo não tira
+    const pt = (t, x, y) => palco.dispatchEvent(new PointerEvent(t, { clientX: x, clientY: y, bubbles: true, pointerId: 1 }));
+    selecionar(mapa().root.id); pt('pointerdown', 5, 70); pt('pointermove', 60, 90); pt('pointerup', 60, 90);
+    if (!sel) throw 'arrastar o fundo tirou a seleção';
+    pt('pointerdown', 5, 70); pt('pointerup', 5, 70);
+    if (sel || nos.querySelector('.sel,.mais') || !$('painel').hidden) throw 'clique no fundo não tirou a seleção';
+    tecla('Delete'); tecla('x'); if (IDX.size !== total || edit) throw 'tecla agiu sem nada selecionado';
+    tecla('Tab'); if (sel !== mapa().root.id || IDX.size !== total) throw 'Tab sem seleção não voltou ao tema central';
+    tecla('Escape'); if (sel || !$('painel').hidden) throw 'Esc não tirou a seleção';
+    selecionar(mapa().root.id);
+    centralizar();
     if (limpa({ text: 1, color: 'red" onload="x', children: 'x' }).color) throw 'cor inválida passou';
     document.title = `TESTE OK ${total} tópicos`;
   } catch (e) { document.title = 'TESTE FALHOU ' + e; }
