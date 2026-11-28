@@ -34,6 +34,8 @@ header .local{font:500 11px P,sans-serif;letter-spacing:.24em;opacity:.7;white-s
 
 .n{position:absolute;width:max-content;max-width:300px;white-space:pre-wrap;overflow-wrap:anywhere;cursor:pointer;--c:var(--verde)}
 .n .t{display:block;outline:0;min-width:16px}
+.n .r{display:block;margin-top:1px;font:400 12px/17px P,sans-serif;color:var(--cinza)}
+.d0 .r{font-size:13px;line-height:19px;color:rgba(255,255,255,.82)}
 .n .t:empty::before{content:'Novo tópico';opacity:.4}
 .n .t[contenteditable=plaintext-only]{cursor:text;user-select:text;-webkit-user-select:text}
 .d0{background:var(--c);color:#fff;font:600 20px/28px P,sans-serif;padding:16px 30px;border-radius:26px;text-align:center;box-shadow:0 6px 18px rgba(7,86,79,.22)}
@@ -74,10 +76,12 @@ header .local{font:500 11px P,sans-serif;letter-spacing:.24em;opacity:.7;white-s
 #cores{display:flex;flex-wrap:wrap;gap:7px}
 #cores button{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--linha);padding:0;font-size:10px;color:var(--cinza)}
 #cores button.at{box-shadow:0 0 0 2px var(--txt)}
-#nota{width:100%;height:84px;resize:vertical;border:1px solid var(--linha);border-radius:8px;padding:8px;font:400 13px/19px P,sans-serif;color:var(--txt)}
-#nota:focus{outline:0;border-color:var(--verde)}
+#resp{height:58px;width:100%;resize:vertical;border:1px solid var(--linha);border-radius:8px;padding:8px;font:400 13px/19px P,sans-serif;color:var(--txt)}
+#resp:focus{outline:0;border-color:var(--verde)}
 
 #ctl{position:absolute;left:16px;bottom:16px;display:flex;gap:6px}
+#acoes{position:absolute;left:16px;top:16px;display:flex;gap:6px}
+[hidden]{display:none!important}
 #zoom{min-width:58px}
 #dica{position:absolute;right:20px;bottom:24px;font:400 12px P,sans-serif;color:var(--cinza);white-space:nowrap;pointer-events:none}
 @media(max-width:1150px){#dica{display:none}}
@@ -107,14 +111,16 @@ dialog h3{margin:0;font:600 18px P,sans-serif;color:var(--escuro)}
   <div id="mundo"><svg></svg><div id="nos"></div></div>
 
   <aside id="painel">
-    <h4>Tópico</h4>
-    <div class="lin"><button class="b p" id="bFilho">+ Filho</button><button class="b" id="bIrmao">+ Irmão</button></div>
-    <div class="lin"><button class="b" id="bSobe">Subir</button><button class="b" id="bDesce">Descer</button><button class="b" id="bApaga">Apagar</button></div>
+    <h4>Responsável</h4>
+    <textarea id="resp" placeholder="Nome do responsável (um por linha)"></textarea>
     <h4>Cor</h4>
     <div id="cores"></div>
-    <h4>Nota</h4>
-    <textarea id="nota" placeholder="Anotação deste tópico"></textarea>
   </aside>
+
+  <div id="acoes">
+    <button class="b p" id="bFilho">+ Filho</button><button class="b" id="bIrmao">+ Irmão</button>
+    <button class="b" id="bSobe">Subir</button><button class="b" id="bDesce">Descer</button><button class="b" id="bApaga">Apagar</button>
+  </div>
 
   <div id="ctl">
     <button class="b" id="bMenos">−</button><button class="b" id="zoom">100%</button><button class="b" id="bMais">+</button>
@@ -159,7 +165,7 @@ const novoMapa = modelo => ({ id: uid(), title: 'Novo mapa', modelo, root: no('T
 
 // entrada de arquivo é fronteira de confiança: só passa texto, nota e cor #rrggbb
 const limpa = n => ({ id: uid(), text: String(n?.text ?? ''), collapsed: !!n?.collapsed,
-  color: /^#[0-9a-f]{6}$/i.test(n?.color) ? n.color : undefined, lado: n?.lado === 1 || n?.lado === -1 ? n.lado : undefined, note: n?.note ? String(n.note) : undefined,
+  color: /^#[0-9a-f]{6}$/i.test(n?.color) ? n.color : undefined, lado: n?.lado === 1 || n?.lado === -1 ? n.lado : undefined, note: n?.note ? String(n.note) : undefined, resp: n?.resp ? String(n.resp) : undefined,
   children: (Array.isArray(n?.children) ? n.children : []).map(limpa) });
 
 let S = null;
@@ -193,6 +199,7 @@ function render() {
     e.className = `n d${Math.min(d, 2)}${dir < 0 ? ' esq' : ''}${fechado ? ' col' : ''}${n.note ? ' nota' : ''}`;
     e.dataset.id = n.id; e.style.setProperty('--c', cor);
     t.className = 't'; t.textContent = n.text; e.append(t);
+    if (n.resp) { const r = document.createElement('span'); r.className = 'r'; r.textContent = n.resp; e.append(r); }
     if (n.note) e.title = n.note;
     if (n.children.length && d) {
       const g = document.createElement('b'), conta = n => n.children.reduce((s, c) => s + 1 + conta(c), 0);
@@ -340,9 +347,9 @@ const dentro = (a, b) => { for (let x = I(b); x; x = x.p && I(x.p.id)) if (x.n.i
 
 // ---------- painel ----------
 function painel() {
-  $('painel').hidden = !sel; if (!sel) return;
+  $('painel').hidden = $('acoes').hidden = !sel; if (!sel) return;
   const i = I(sel);
-  $('nota').value = i.n.note || '';
+  $('resp').value = i.n.resp || '';
   for (const b of $('cores').children) b.classList.toggle('at', (b.dataset.c || undefined) === i.n.color);
   for (const id of ['bApaga', 'bSobe', 'bDesce']) $(id).disabled = !i.p;
 }
@@ -352,7 +359,7 @@ for (const c of ['', ...CORES]) {
   b.onclick = () => { fimEdicao(); const n = I(sel).n; mudar(() => n.color = c || undefined); };
   $('cores').append(b);
 }
-$('nota').onchange = e => { const n = I(sel).n, v = e.target.value.trim(); if (v !== (n.note || '')) mudar(() => n.note = v || undefined); };
+$('resp').onchange = e => { const n = I(sel).n, v = e.target.value.trim(); if (v !== (n.resp || '')) mudar(() => n.resp = v || undefined); };
 const modelo = m => { fimEdicao(); if (vert() === (m === 'v')) return; mudar(() => mapa().modelo = m); centralizar(); };
 $('mH').onclick = () => modelo('h'); $('mV').onclick = () => modelo('v');
 $('bFilho').onclick = filho; $('bIrmao').onclick = irmao; $('bApaga').onclick = apagar;
@@ -365,7 +372,7 @@ document.addEventListener('mousedown', e => { if (e.target.closest('button') && 
 
 // ---------- mouse ----------
 palco.addEventListener('pointerdown', e => {
-  if (e.button || e.target.closest('#painel,#ctl')) return;
+  if (e.button || e.target.closest('#painel,#ctl,#acoes')) return;
   const el = e.target.closest('.n');
   const m = e.target.closest('.mais'); if (m) return criar(m.dataset.o);
   if (e.target.closest('.tg')) return recolher(el.dataset.id);
@@ -495,8 +502,13 @@ async function imagem() {
     g.font = `${cs.fontWeight} ${cs.fontSize} P, sans-serif`; g.fillStyle = i.d ? '#2f3534' : '#fff';
     const esq = i.x + px('borderLeftWidth') + px('paddingLeft'), larg = i.w - 2 * (px('borderLeftWidth') + px('paddingLeft')), lh = px('lineHeight');
     g.textAlign = caixa ? 'center' : 'left';
-    quebra(g, i.n.text, larg + 1).forEach((l, k) =>
-      g.fillText(l, caixa ? esq + larg / 2 : esq, i.y + px('borderTopWidth') + px('paddingTop') + lh * (k + .5)));
+    const tx = caixa ? esq + larg / 2 : esq, re = e.querySelector('.r'); let y = i.y + px('borderTopWidth') + px('paddingTop');
+    for (const l of quebra(g, i.n.text, larg + 1)) { g.fillText(l, tx, y + lh / 2); y += lh; }
+    if (re) {
+      const rs = getComputedStyle(re), rl = parseFloat(rs.lineHeight); y += parseFloat(rs.marginTop);
+      g.font = `${rs.fontWeight} ${rs.fontSize} P, sans-serif`; g.fillStyle = rs.color;
+      for (const l of quebra(g, i.n.resp, larg + 1)) { g.fillText(l, tx, y + rl / 2); y += rl; }
+    }
   }
   return c;
 }
@@ -578,11 +590,18 @@ function teste() {
     tecla('Escape'); if (sel || !$('painel').hidden) throw 'Esc não tirou a seleção';
     selecionar(mapa().root.id);
     centralizar();
+    // responsável aparece no card e o card cresce sem encostar nos vizinhos
+    const cr = mapa().root.children[1], h0 = I(cr.id).h;
+    mudar(() => cr.resp = 'Fulano de Tal\nCiclana'); 
+    if (!EL.get(cr.id).querySelector('.r') || I(cr.id).h <= h0 || EL.get(cr.id).firstChild.className !== 't') throw 'responsável não apareceu no card';
+    semSobrepor(); voltar(desf, ref);
+    if (limpa({ resp: 'A' }).resp !== 'A') throw 'responsável não passa na importação';
     if (limpa({ text: 1, color: 'red" onload="x', children: 'x' }).color) throw 'cor inválida passou';
     document.title = `TESTE OK ${total} tópicos`;
   } catch (e) { document.title = 'TESTE FALHOU ' + e; }
   centralizar();
   // index.html?png#teste mostra a imagem exportada por cima da tela, para conferir
+  if (location.search.includes('r')) { const k = mapa().root.children; mapa().root.resp = 'Nome do responsável'; k[0].resp = 'Nome do responsável'; k[1].resp = 'Primeiro nome\nSegundo nome'; k[0].children[2].resp = 'Nome do responsável'; k[4].resp = 'Nome do responsável'; render(); centralizar(); }
   if (location.search.includes('v')) { modelo('v'); selecionar(mapa().root.children[1].id); }
   else if (location.search.includes('s')) selecionar(mapa().root.children[1].id);
   if (location.search.includes('png')) imagem().then(c => { c.style.cssText = 'position:fixed;inset:0;max-width:100%;max-height:100%;margin:auto;z-index:9'; document.body.append(c); });
