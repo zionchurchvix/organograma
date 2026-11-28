@@ -15,8 +15,9 @@ body{font-family:P,sans-serif;color:var(--txt);overflow:hidden;display:flex;flex
 button{font:500 13px P,sans-serif;cursor:pointer}
 
 header{flex:none;height:60px;background:var(--escuro);color:#fff;display:flex;align-items:center;gap:14px;padding:0 20px}
-header img{height:30px}
-.marca{font:400 21px/1 P,sans-serif;letter-spacing:.03em;white-space:nowrap;margin-left:-6px}
+.logo{position:relative;margin-top:-6px}
+header img{height:34px;display:block}
+.marca{position:absolute;left:41px;top:30px;font:500 8px/1 P,sans-serif;letter-spacing:.115em;white-space:nowrap}
 header .sp{flex:1}
 header button{background:rgba(255,255,255,.13);color:#fff;border:0;border-radius:8px;padding:8px 14px}
 header button:hover{background:rgba(255,255,255,.24)}
@@ -99,8 +100,7 @@ dialog h3{margin:0;font:600 18px P,sans-serif;color:var(--escuro)}
 </head>
 <body>
 <header>
-  <img src="zion_logo_branco.png" alt="Zion">
-  <span class="marca">VITÓRIA</span>
+  <span class="logo"><img src="zion_logo_branco.png" alt="Zion"><span class="marca">VITÓRIA - ES</span></span>
   <span class="sp"></span>
   <span class="seg" title="Modelo do mapa"><button id="mH">Horizontal</button><button id="mV">Vertical</button></span>
   <button id="bMapas">Meus mapas</button>
