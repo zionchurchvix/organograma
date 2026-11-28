@@ -69,7 +69,7 @@ header .local{font:500 11px P,sans-serif;letter-spacing:.24em;opacity:.7;white-s
 .b.p:hover{background:var(--escuro)}
 .b:disabled{opacity:.4;cursor:default}
 
-#painel{position:absolute;right:16px;top:16px;width:236px;background:#fff;border:1px solid var(--linha);border-radius:14px;padding:6px 14px 14px;box-shadow:0 8px 24px rgba(7,86,79,.10)}
+#painel{position:absolute;left:16px;top:16px;width:236px;background:#fff;border:1px solid var(--linha);border-radius:14px;padding:6px 14px 14px;box-shadow:0 8px 24px rgba(7,86,79,.10)}
 #painel h4,dialog h4{margin:12px 0 7px;font:600 10px P,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--cinza)}
 .lin{display:flex;gap:6px;margin-bottom:6px}
 .lin .b{flex:1;padding:7px 4px}
@@ -80,7 +80,7 @@ header .local{font:500 11px P,sans-serif;letter-spacing:.24em;opacity:.7;white-s
 #resp:focus{outline:0;border-color:var(--verde)}
 
 #ctl{position:absolute;left:16px;bottom:16px;display:flex;gap:6px}
-#acoes{position:absolute;left:16px;top:16px;display:flex;gap:6px}
+#bApaga{width:100%;margin-top:14px}
 [hidden]{display:none!important}
 #zoom{min-width:58px}
 #dica{position:absolute;right:20px;bottom:24px;font:400 12px P,sans-serif;color:var(--cinza);white-space:nowrap;pointer-events:none}
@@ -115,12 +115,8 @@ dialog h3{margin:0;font:600 18px P,sans-serif;color:var(--escuro)}
     <textarea id="resp" placeholder="Nome do responsável (um por linha)"></textarea>
     <h4>Cor</h4>
     <div id="cores"></div>
+    <button class="b" id="bApaga">Apagar tópico</button>
   </aside>
-
-  <div id="acoes">
-    <button class="b p" id="bFilho">+ Filho</button><button class="b" id="bIrmao">+ Irmão</button>
-    <button class="b" id="bSobe">Subir</button><button class="b" id="bDesce">Descer</button><button class="b" id="bApaga">Apagar</button>
-  </div>
 
   <div id="ctl">
     <button class="b" id="bMenos">−</button><button class="b" id="zoom">100%</button><button class="b" id="bMais">+</button>
@@ -255,9 +251,9 @@ function limites() {
 }
 function aplica() { mundo.style.transform = `translate(${V.x}px,${V.y}px) scale(${V.z})`; $('zoom').textContent = Math.round(V.z * 100) + '%'; }
 function centralizar() {
-  const B = limites(), W = palco.clientWidth - (palco.clientWidth > 900 ? 260 : 0), H = palco.clientHeight;
+  const B = limites(), balao = palco.clientWidth > 900 ? 260 : 0, W = palco.clientWidth - balao, H = palco.clientHeight;   // o balão fica à esquerda
   V.z = Math.max(.2, Math.min(1, (W - 80) / B.w, (H - 110) / B.h));
-  V.x = W / 2 - (B.x + B.w / 2) * V.z; V.y = H / 2 - (B.y + B.h / 2) * V.z; aplica();
+  V.x = balao + W / 2 - (B.x + B.w / 2) * V.z; V.y = H / 2 - (B.y + B.h / 2) * V.z; aplica();
 }
 function zoomEm(f, mx = palco.clientWidth / 2, my = palco.clientHeight / 2) {
   const z = Math.max(.2, Math.min(2.5, V.z * f));
@@ -347,11 +343,11 @@ const dentro = (a, b) => { for (let x = I(b); x; x = x.p && I(x.p.id)) if (x.n.i
 
 // ---------- painel ----------
 function painel() {
-  $('painel').hidden = $('acoes').hidden = !sel; if (!sel) return;
+  $('painel').hidden = !sel; if (!sel) return;
   const i = I(sel);
   $('resp').value = i.n.resp || '';
   for (const b of $('cores').children) b.classList.toggle('at', (b.dataset.c || undefined) === i.n.color);
-  for (const id of ['bApaga', 'bSobe', 'bDesce']) $(id).disabled = !i.p;
+  $('bApaga').disabled = !i.p;
 }
 for (const c of ['', ...CORES]) {
   const b = document.createElement('button'); b.dataset.c = c; b.title = c ? 'Cor do ramo' : 'Cor automática';
@@ -362,8 +358,7 @@ for (const c of ['', ...CORES]) {
 $('resp').onchange = e => { const n = I(sel).n, v = e.target.value.trim(); if (v !== (n.resp || '')) mudar(() => n.resp = v || undefined); };
 const modelo = m => { fimEdicao(); if (vert() === (m === 'v')) return; mudar(() => mapa().modelo = m); centralizar(); };
 $('mH').onclick = () => modelo('h'); $('mV').onclick = () => modelo('v');
-$('bFilho').onclick = filho; $('bIrmao').onclick = irmao; $('bApaga').onclick = apagar;
-$('bSobe').onclick = () => mover(-1); $('bDesce').onclick = () => mover(1);
+$('bApaga').onclick = apagar;
 $('bMenos').onclick = () => zoomEm(1 / 1.2); $('bMais').onclick = () => zoomEm(1.2);
 $('zoom').onclick = () => zoomEm(1 / V.z); $('bCentro').onclick = centralizar;
 $('bDesf').onclick = () => voltar(desf, ref); $('bRef').onclick = () => voltar(ref, desf);
@@ -372,7 +367,7 @@ document.addEventListener('mousedown', e => { if (e.target.closest('button') && 
 
 // ---------- mouse ----------
 palco.addEventListener('pointerdown', e => {
-  if (e.button || e.target.closest('#painel,#ctl,#acoes')) return;
+  if (e.button || e.target.closest('#painel,#ctl')) return;
   const el = e.target.closest('.n');
   const m = e.target.closest('.mais'); if (m) return criar(m.dataset.o);
   if (e.target.closest('.tg')) return recolher(el.dataset.id);
