@@ -80,13 +80,16 @@ header .local{font:500 11px P,sans-serif;letter-spacing:.24em;opacity:.7;white-s
 #cores button{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--linha);padding:0;font-size:10px;color:var(--cinza)}
 #cores button.at{box-shadow:0 0 0 2px var(--txt)}
 
-#bloco{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;min-width:400px;min-height:240px;background:#fff;border:1px solid var(--linha);border-radius:14px;box-shadow:0 16px 44px rgba(7,86,79,.24);overflow:hidden;resize:both;z-index:6}
+#bloco{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;min-width:480px;min-height:240px;background:#fff;border:1px solid var(--linha);border-radius:14px;box-shadow:0 16px 44px rgba(7,86,79,.24);overflow:hidden;resize:both;z-index:6}
 #bloco .bh{flex:none;display:flex;align-items:center;gap:6px;height:44px;padding:0 8px 0 16px;background:var(--claro);cursor:grab;touch-action:none;user-select:none}
 #bloco.arr .bh{cursor:grabbing}
 #bloco .bh b{flex:1;font:600 14px P,sans-serif;color:var(--escuro)}
 #bloco .bh .b{padding:5px 10px}
 #bloco .bc{flex:1;display:flex;min-height:0}
 #bl{flex:none;width:190px;overflow:auto;border-right:1px solid var(--linha);background:#f6faf9;padding:6px}
+#bs{flex:none;width:9px;margin:0 -4px;z-index:1;cursor:col-resize;touch-action:none}
+#bs:hover,#bs.arr{background:var(--linha)}
+#bnZoom{min-width:52px}
 #bl button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:7px 9px}
 #bl button:hover{background:#edf5f3}
 #bl button.at{background:var(--claro)}
@@ -137,8 +140,8 @@ dialog h3{margin:0;font:600 18px P,sans-serif;color:var(--escuro)}
   </aside>
 
   <section id="bloco" hidden>
-    <div class="bh" title="Arraste para mover"><b>Notas</b><button class="b" id="bnNova">Nova nota</button><button class="b" id="bnApaga">Apagar</button><button class="b" id="bnFecha" title="Fechar">×</button></div>
-    <div class="bc"><div id="bl"></div><div id="be"><div id="bd"></div><div id="bt" contenteditable="plaintext-only"></div></div></div>
+    <div class="bh" title="Arraste para mover"><b>Notas</b><button class="b" id="bnMenos" title="Diminuir o zoom das notas">−</button><button class="b" id="bnZoom" title="Voltar a 100%">100%</button><button class="b" id="bnMais" title="Aumentar o zoom das notas">+</button><button class="b" id="bnNova">Nova nota</button><button class="b" id="bnApaga">Apagar</button><button class="b" id="bnFecha" title="Fechar">×</button></div>
+    <div class="bc"><div id="bl"></div><div id="bs" title="Arraste para ajustar a lista"></div><div id="be"><div id="bd"></div><div id="bt" contenteditable="plaintext-only"></div></div></div>
   </section>
 
   <div id="ctl">
@@ -429,10 +432,24 @@ function mostraN(v) {
   if (v) {
     const g = N.g || { w: 560, h: 380, x: palco.clientWidth - 580, y: 20 }, w = Math.min(g.w, palco.clientWidth), h = Math.min(g.h, palco.clientHeight);
     bloco.style.cssText = `width:${w}px;height:${h}px;left:${Math.max(0, Math.min(g.x, palco.clientWidth - w))}px;top:${Math.max(0, Math.min(g.y, palco.clientHeight - h))}px`;
+    zoomN(N.z || 1); if (N.lw) largN(N.lw);
     N.notas.length ? abreN(notaAt().id) : novaN();
   }
   gravaN();
 }
+// zoom só do conteúdo da janela (lista e texto): botões da faixa, ou Ctrl + rolagem / pinça em cima dela
+const corpoN = bloco.querySelector('.bc'), bs = $('bs');
+function zoomN(z) { N.z = Math.max(.6, Math.min(2.5, Math.round(z * 100) / 100)); corpoN.style.zoom = N.z; $('bnZoom').textContent = Math.round(N.z * 100) + '%'; gravaN(); }
+$('bnMenos').onclick = () => zoomN(N.z - .1); $('bnMais').onclick = () => zoomN(N.z + .1); $('bnZoom').onclick = () => zoomN(1);
+bloco.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoomN(N.z * Math.exp(-e.deltaY * .01)); } }, { passive: false });
+// largura da lista de títulos, arrastando a divisória (medida sem o zoom)
+function largN(w) { N.lw = Math.round(Math.max(90, Math.min(w, bloco.clientWidth / N.z - 160))); $('bl').style.width = N.lw + 'px'; }
+bs.onpointerdown = e => {
+  try { bs.setPointerCapture(e.pointerId); } catch {}
+  bs.classList.add('arr');
+  bs.onpointermove = m => largN((m.clientX - $('bl').getBoundingClientRect().left) / N.z);
+  bs.onpointerup = bs.onpointercancel = () => { bs.onpointermove = null; bs.classList.remove('arr'); gravaN(); };
+};
 bt.oninput = () => { const n = notaAt(); n.text = bt.innerText.replace(/\n$/, ''); n.t = Date.now(); dataN(n); listaN(); gravaN(); };
 $('bNota').onclick = () => { fimEdicao(); mostraN(bloco.hidden); };
 $('bnFecha').onclick = () => mostraN(false);
@@ -707,6 +724,18 @@ function teste() {
     $('bnNova').click(); escreve('Segunda');
     if (N.notas.length !== 2 || $('bl').children.length !== 2 || !item('Segunda').classList.contains('at')) throw 'nova nota não entrou na lista';
     item('Reunião').click(); if (bt.textContent !== 'Reunião\nlevar a lista') throw 'trocar de nota não abriu o texto dela';
+    // divisória ajusta a lista de títulos; zoom aumenta só o conteúdo da janela
+    const ps = (t, x) => bs.dispatchEvent(new PointerEvent(t, { clientX: x, clientY: 200, bubbles: true, pointerId: 1 })), le = $('bl').getBoundingClientRect().left;
+    ps('pointerdown', le + 190); ps('pointermove', le + 260); ps('pointerup', le + 260);
+    if ($('bl').offsetWidth !== 260 || N.lw !== 260) throw 'divisória não ajustou a lista de títulos';
+    ps('pointerdown', le + 260); ps('pointermove', le - 999); if ($('bl').offsetWidth !== 90) throw 'lista de títulos sumiu';
+    ps('pointermove', le + 9999); ps('pointerup', le + 9999); if ($('be').offsetWidth < 150) throw 'lista de títulos cobriu o texto';
+    const alt = () => bt.getBoundingClientRect().height / bt.offsetHeight, zm = V.z, tam = bloco.offsetWidth;
+    $('bnMais').click(); $('bnMais').click();
+    if (N.z !== 1.2 || $('bnZoom').textContent !== '120%' || Math.abs(alt() - 1.2) > .01) throw 'zoom das notas não aumentou';
+    bloco.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, ctrlKey: true, bubbles: true, cancelable: true }));
+    if (N.z >= 1.2 || V.z !== zm || bloco.offsetWidth !== tam) throw 'zoom das notas mexeu no mapa ou na janela';
+    $('bnZoom').click(); if (N.z !== 1 || Math.abs(alt() - 1) > .01) throw 'zoom das notas não voltou a 100%';
     const jx = bloco.offsetLeft, jy = bloco.offsetTop, bh = bloco.querySelector('.bh'), bp = (t, x, y) => bh.dispatchEvent(new PointerEvent(t, { clientX: x, clientY: y, bubbles: true, pointerId: 1 }));
     bp('pointerdown', 900, 80); bp('pointermove', 700, 130); bp('pointerup', 700, 130);
     if (bloco.offsetLeft !== jx - 200 || bloco.offsetTop !== jy + 50 || !sel) throw 'janela de notas não arrastou';
@@ -726,7 +755,7 @@ function teste() {
   if (location.search.includes('r')) { const k = mapa().root.children; mapa().root.resp = 'Nome do responsável'; k[0].resp = 'Nome do responsável'; k[1].resp = 'Primeiro nome\nSegundo nome'; k[0].children[2].resp = 'Nome do responsável'; k[4].resp = 'Nome do responsável'; render(); centralizar(); }
   if (location.search.includes('v')) { modelo('v'); selecionar(mapa().root.children[1].id); }
   else if (location.search.includes('s')) selecionar(mapa().root.children[1].id);
-  if (location.search.includes('b')) { N.notas = [{ id: 'a', text: 'Reunião de quinta\nConfirmar os nomes com a liderança\nLevar o organograma impresso', t: Date.now() }, { id: 'b', text: 'Pendências\nFalar com o financeiro', t: Date.now() - 864e5 }]; mostraN(true); }
+  if (location.search.includes('b')) { N.notas = [{ id: 'a', text: 'Reunião de quinta\nConfirmar os nomes com a liderança\nLevar o organograma impresso', t: Date.now() }, { id: 'b', text: 'Pendências\nFalar com o financeiro', t: Date.now() - 864e5 }]; N.z = 1.3; N.lw = 240; mostraN(true); }
   if (location.search.includes('png')) imagem().then(c => { c.style.cssText = 'position:fixed;inset:0;max-width:100%;max-height:100%;margin:auto;z-index:9'; document.body.append(c); });
 }
 </script>
