@@ -63,6 +63,7 @@ header .local{font:500 11px P,sans-serif;letter-spacing:.24em;opacity:.7;white-s
 .mais.baixo{left:50%;margin-left:-10px;bottom:-24px}
 .mais.dir{top:50%;margin-top:-10px;right:-24px}
 .mais.esqd{top:50%;margin-top:-10px;left:-24px}
+.mais.baixo.pil{left:0;margin-left:0;bottom:-23px}
 .mais.dir.longe{right:-46px}.mais.esqd.longe{left:-46px}.mais.baixo.longe{bottom:-46px}
 
 .b{background:#fff;border:1px solid var(--linha);border-radius:8px;padding:7px 11px;color:var(--txt)}
@@ -171,7 +172,7 @@ dialog h3{margin:0;font:600 18px P,sans-serif;color:var(--escuro)}
 const $ = id => document.getElementById(id);
 const palco = $('palco'), mundo = $('mundo'), nos = $('nos'), svg = mundo.querySelector('svg'), dlg = $('dlg');
 const CORES = ['#0e8c80', '#c0703a', '#07564f', '#3f7cac', '#b8892b', '#8a5a83', '#5d8a3a', '#c4453c'];
-const KEY = 'zion-mapas', HG = 60, TESTE = location.hash === '#teste';
+const KEY = 'zion-mapas', HG = 44, IND = 24, TESTE = location.hash === '#teste';
 const uid = () => Math.random().toString(36).slice(2, 10);
 const no = (text, ...children) => ({ id: uid(), text, children });
 
@@ -212,7 +213,7 @@ function render() {
     k.forEach((c, i) => c.lado ||= !tem ? (i < meio ? 1 : -1) : n(1) <= n(-1) ? 1 : -1);
   }
   (function w(n, p, d, dir, cor) {
-    IDX.set(n.id, { n, p, d, dir, cor });
+    IDX.set(n.id, { n, p, d, dir, cor, pilha: v && d >= 1 && n.children.length > 0 && n.children.every(c => !c.children.length) });   // pilha: no vertical, filhos sem netos ficam um abaixo do outro, para o mapa não abrir para os lados
     n.children.forEach((c, i) => w(c, n, d + 1, d ? dir : v ? 1 : c.lado, c.color || (d ? cor : CORES[i % CORES.length])));
   })(r, null, 0, 1, r.color || '#07564f');
   (function w(n) {
@@ -236,6 +237,7 @@ function render() {
 }
 
 const curva = (p, c) => {
+  if (p.pilha) { const x = p.x + 10, y = c.y + c.h / 2; return `M${x},${p.y + p.h}V${y - 6}Q${x},${y} ${x + 6},${y}H${c.x}`; }   // tronco desce pela esquerda e entra em cada filho
   if (vert()) { const px = p.x + p.w / 2, py = p.y + p.h, cx = c.x + c.w / 2, m = (py + c.y) / 2; return `M${px},${py}C${px},${m} ${cx},${m} ${cx},${c.y}`; }
   const px = c.dir > 0 ? p.x + p.w : p.x, py = p.d >= 2 ? p.y + p.h - 1 : p.y + p.h / 2;
   const cx = c.dir > 0 ? c.x : c.x + c.w, cy = c.d >= 2 ? c.y + c.h - 1 : c.y + c.h / 2, m = (px + cx) / 2;
@@ -246,14 +248,18 @@ function layout() {
   const r = mapa().root, v = vert(), vis = n => n.children.filter(c => EL.has(c.id));
   for (const [id, e] of EL) { const i = I(id); i.w = e.offsetWidth; i.h = e.offsetHeight; }
   // st = espaço do ramo no eixo em que os irmãos se enfileiram (altura no horizontal, largura no de cima para baixo)
-  const gap = k => k.length ? (I(k[0].id).d === 1 ? 30 : 16) : 0;
+  const gap = k => k.length ? (I(k[0].id).d === 1 ? 20 : 10) : 0;
   const total = k => k.reduce((s, c) => s + I(c.id).st, 0) + gap(k) * Math.max(0, k.length - 1);
-  const mede = n => { const k = vis(n), i = I(n.id); k.forEach(mede); return i.st = Math.max(v ? i.w : i.h, total(k)); };
+  const mede = n => { const k = vis(n), i = I(n.id); k.forEach(mede); return i.st = i.pilha && k.length ? Math.max(i.w, IND + Math.max(...k.map(c => I(c.id).w))) : Math.max(v ? i.w : i.h, total(k)); };
   const coluna = (k, borda, centro, dir) => {   // borda = onde os filhos começam no eixo da profundidade
     let a = centro - total(k) / 2;
     for (const c of k) {
       const i = I(c.id), m = a + i.st / 2;
-      if (v) { i.x = m - i.w / 2; i.y = borda; coluna(vis(c), i.y + i.h + HG, m, 1); }
+      if (v && i.pilha && vis(c).length) {
+        i.x = a; i.y = borda; let y = i.y + i.h + 24;
+        for (const f of vis(c)) { const j = I(f.id); j.x = i.x + IND; j.y = y; y += j.h + 8; }
+      }
+      else if (v) { i.x = m - i.w / 2; i.y = borda; coluna(vis(c), i.y + i.h + HG, m, 1); }
       else { i.x = dir > 0 ? borda : borda - i.w; i.y = m - i.h / 2; coluna(vis(c), dir > 0 ? i.x + i.w + HG : i.x - HG, m, dir); }
       a += i.st + gap(k);
     }
@@ -332,11 +338,11 @@ function botoes() {
   if (!sel) return;
   const i = I(sel), e = EL.get(sel), v = vert(), tem = e.querySelector('.tg');
   const lados = !i.p ? (v ? { baixo: 'frente' } : { dir: 'frente', esqd: 'tras' })
-    : v ? { baixo: 'frente', cima: 'tras', esqd: 'antes', dir: 'depois' }
+    : v ? (I(i.p.id).pilha ? { dir: 'frente', esqd: 'tras', cima: 'antes', baixo: 'depois' } : { baixo: 'frente', cima: 'tras', esqd: 'antes', dir: 'depois' })
     : { [i.dir > 0 ? 'dir' : 'esqd']: 'frente', [i.dir > 0 ? 'esqd' : 'dir']: 'tras', cima: 'antes', baixo: 'depois' };
   for (const [c, onde] of Object.entries(lados)) {
     const b = document.createElement('button');
-    b.className = `mais ${c}${onde === 'frente' && tem ? ' longe' : ''}`; b.dataset.o = onde; b.textContent = '+';
+    b.className = `mais ${c}${onde !== 'frente' ? '' : i.pilha ? ' pil' : tem ? ' longe' : ''}`; b.dataset.o = onde; b.textContent = '+';   // pil: o + de filho fica sobre o tronco, sem cobrir o primeiro filho empilhado
     b.title = { frente: 'Criar tópico na frente', tras: i.p ? 'Criar tópico atrás' : 'Criar tópico deste lado', antes: 'Criar tópico antes', depois: 'Criar tópico depois' }[onde];
     e.append(b);
   }
@@ -354,6 +360,9 @@ function mover(s) {
 function recolher(id) { fimEdicao(); const i = I(id); if (i.p && i.n.children.length) mudar(() => i.n.collapsed = !i.n.collapsed); }
 function nav(k) {
   const v = vert(), i = I(sel), eixo = (v ? { ArrowDown: 1, ArrowUp: -1 } : { ArrowRight: 1, ArrowLeft: -1 })[k];
+  if (i.p && I(i.p.id).pilha && /Up|Down/.test(k)) {   // filhos empilhados: seta sobe e desce entre eles; do primeiro, sobe para o pai
+    const f = i.p.children, j = f.indexOf(i.n) + (k === 'ArrowDown' ? 1 : -1); return selecionar((f[j] || (j < 0 ? i.p : i.n)).id);
+  }
   if (eixo) {   // seta no eixo da profundidade: filho ou pai
     if (!i.p) { const c = i.n.children.find(c => v ? eixo > 0 : I(c.id).dir === eixo); return c && selecionar(c.id); }
     if (eixo !== (v ? 1 : i.dir)) return selecionar(i.p.id);
@@ -649,7 +658,16 @@ function teste() {
     if (I(de.id).p !== para) throw 'arrastar não mudou o pai';
     voltar(desf, ref); if (I(de.id).p.id !== r.children[1].id) throw 'desfazer do arraste falhou';
     // modelo de cima para baixo e o + de trás (entra entre o tópico e o pai)
-    modelo('v'); semSobrepor();
+    const larg0 = (modelo('v'), limites().w);
+    semSobrepor();
+    // no vertical, filhos sem netos empilham abaixo do pai, com a linha descendo, e o + segue o desenho
+    const pv = mapa().root.children.find(c => I(c.id).pilha), ip = I(pv.id), fv = pv.children.map(c => I(c.id));
+    if (fv.some(f => f.x !== ip.x + IND) || fv[0].y < ip.y + ip.h + 20 || fv.some((f, n) => n && f.y < fv[n - 1].y + fv[n - 1].h)) throw 'filhos sem netos não empilharam abaixo do pai';
+    if (larg0 > 1500) throw 'mapa vertical abriu demais: ' + Math.round(larg0);
+    selecionar(pv.children[0].id);
+    if (nos.querySelector('.mais.baixo').dataset.o !== 'depois' || nos.querySelector('.mais.dir').dataset.o !== 'frente') throw '+ do filho empilhado aponta para o lado errado';
+    tecla('ArrowDown'); if (sel !== pv.children[1].id) throw 'seta para baixo não foi ao próximo filho empilhado';
+    tecla('ArrowUp'); tecla('ArrowUp'); if (sel !== pv.id) throw 'seta para cima não voltou ao pai';
     const alvo = mapa().root.children[0]; selecionar(alvo.id);
     if (nos.querySelectorAll('.mais').length !== 4) throw 'faltam os quatro +';
     criar('tras'); fimEdicao(false);
