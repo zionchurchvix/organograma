@@ -35,10 +35,11 @@ header .local{font:500 11px P,sans-serif;letter-spacing:.24em;opacity:.7;white-s
 
 .n{position:absolute;width:max-content;max-width:300px;white-space:pre-wrap;overflow-wrap:anywhere;cursor:pointer;--c:var(--verde)}
 .n .t{display:block;outline:0;min-width:16px}
-.n .r{display:block;margin-top:1px;font:400 12px/17px P,sans-serif;color:var(--cinza)}
+.n .r:empty::before{content:'Responsável';opacity:.55}
+.n .r{display:block;outline:0;margin-top:1px;font:400 12px/17px P,sans-serif;color:var(--cinza)}
 .d0 .r{font-size:13px;line-height:19px;color:rgba(255,255,255,.82)}
 .n .t:empty::before{content:'Novo tópico';opacity:.4}
-.n .t[contenteditable=plaintext-only]{cursor:text;user-select:text;-webkit-user-select:text}
+.n [contenteditable=plaintext-only]{cursor:text;user-select:text;-webkit-user-select:text}
 .d0{background:var(--c);color:#fff;font:600 20px/28px P,sans-serif;padding:16px 30px;border-radius:26px;text-align:center;box-shadow:0 6px 18px rgba(7,86,79,.22)}
 .d1{background:#fff;border:2px solid var(--c);font:600 15px/22px P,sans-serif;padding:7px 16px;border-radius:12px;text-align:center}
 .d2{font:400 14px/21px P,sans-serif;padding:3px 8px 4px;border-bottom:2px solid var(--c)}
@@ -70,15 +71,22 @@ header .local{font:500 11px P,sans-serif;letter-spacing:.24em;opacity:.7;white-s
 .b.p:hover{background:var(--escuro)}
 .b:disabled{opacity:.4;cursor:default}
 
-#painel{position:absolute;left:16px;top:16px;width:236px;background:#fff;border:1px solid var(--linha);border-radius:14px;padding:6px 14px 14px;box-shadow:0 8px 24px rgba(7,86,79,.10)}
+#painel{position:absolute;left:16px;top:16px;width:236px;background:#fff;border:1px solid var(--linha);border-radius:14px;padding:6px 14px 14px;box-shadow:0 8px 24px rgba(7,86,79,.10);cursor:grab;touch-action:none;user-select:none}
+#painel.arr{cursor:grabbing}
 #painel h4,dialog h4{margin:12px 0 7px;font:600 10px P,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--cinza)}
 .lin{display:flex;gap:6px;margin-bottom:6px}
 .lin .b{flex:1;padding:7px 4px}
 #cores{display:flex;flex-wrap:wrap;gap:7px}
 #cores button{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--linha);padding:0;font-size:10px;color:var(--cinza)}
 #cores button.at{box-shadow:0 0 0 2px var(--txt)}
-#resp{height:58px;width:100%;resize:vertical;border:1px solid var(--linha);border-radius:8px;padding:8px;font:400 13px/19px P,sans-serif;color:var(--txt)}
-#resp:focus{outline:0;border-color:var(--verde)}
+
+.bn{position:absolute;width:210px;background:#fff;border:1px solid var(--linha);border-radius:10px;box-shadow:0 6px 18px rgba(7,86,79,.12);overflow:hidden}
+.bn .bh{display:flex;justify-content:flex-end;height:20px;background:var(--claro);cursor:grab;touch-action:none}
+.bn .bh button{border:0;background:none;width:24px;padding:0;font:500 15px/20px P,sans-serif;color:var(--cinza)}
+.bn .bh button:hover{color:var(--txt)}
+.bn .bt{min-height:57px;padding:8px 10px;outline:0;font:400 13px/19px P,sans-serif;color:var(--txt);white-space:pre-wrap;overflow-wrap:anywhere;cursor:text}
+.bn .bt:empty::before{content:'Escreva aqui';opacity:.45}
+.bn.arr{opacity:.75}.bn.arr .bh{cursor:grabbing}
 
 #ctl{position:absolute;left:16px;bottom:16px;display:flex;gap:6px}
 #bApaga{width:100%;margin-top:14px}
@@ -103,16 +111,15 @@ dialog h3{margin:0;font:600 18px P,sans-serif;color:var(--escuro)}
   <span class="logo"><img src="zion_logo_branco.png" alt="Zion"><span class="marca">VITÓRIA - ES</span></span>
   <span class="sp"></span>
   <span class="seg" title="Modelo do mapa"><button id="mH">Horizontal</button><button id="mV">Vertical</button></span>
+  <button id="bNota">Bloco de notas</button>
   <button id="bMapas">Meus mapas</button>
   <button id="bPng">Baixar imagem</button>
 </header>
 
 <div id="palco">
-  <div id="mundo"><svg></svg><div id="nos"></div></div>
+  <div id="mundo"><svg></svg><div id="nos"></div><div id="notas"></div></div>
 
   <aside id="painel">
-    <h4>Responsável</h4>
-    <textarea id="resp" placeholder="Nome do responsável (um por linha)"></textarea>
     <h4>Cor</h4>
     <div id="cores"></div>
     <button class="b" id="bApaga">Apagar tópico</button>
@@ -123,7 +130,7 @@ dialog h3{margin:0;font:600 18px P,sans-serif;color:var(--escuro)}
     <button class="b" id="bCentro">Centralizar</button>
     <button class="b" id="bDesf">Desfazer</button><button class="b" id="bRef">Refazer</button>
   </div>
-  <div id="dica">Clique no + para criar ao redor · Tab filho · Enter irmão · duplo clique edita · Espaço recolhe · Delete apaga · arraste um tópico para outro</div>
+  <div id="dica">Clique no + para criar ao redor · Tab filho · Enter irmão · duplo clique edita o texto e o responsável · Espaço recolhe · Delete apaga · arraste um tópico para outro</div>
 </div>
 
 <dialog id="dlg">
@@ -163,6 +170,8 @@ const novoMapa = modelo => ({ id: uid(), title: 'Novo mapa', modelo, root: no('T
 const limpa = n => ({ id: uid(), text: String(n?.text ?? ''), collapsed: !!n?.collapsed,
   color: /^#[0-9a-f]{6}$/i.test(n?.color) ? n.color : undefined, lado: n?.lado === 1 || n?.lado === -1 ? n.lado : undefined, note: n?.note ? String(n.note) : undefined, resp: n?.resp ? String(n.resp) : undefined,
   children: (Array.isArray(n?.children) ? n.children : []).map(limpa) });
+
+const limpaNotas = v => (Array.isArray(v) ? v : []).map(n => ({ id: uid(), x: +n?.x || 0, y: +n?.y || 0, text: String(n?.text ?? '') }));
 
 let S = null;
 if (!TESTE) try { S = JSON.parse(localStorage.getItem(KEY)); } catch {}
@@ -206,7 +215,7 @@ function render() {
   })(r);
   if (sel && !IDX.has(sel)) sel = r.id;   // sel = null: nada selecionado
   if (sel) { while (!EL.has(sel)) sel = I(sel).p.id; EL.get(sel).classList.add('sel'); }
-  botoes(); layout(); painel(); salvar();
+  desenhaNotas(); botoes(); layout(); painel(); salvar();
 }
 
 const curva = (p, c) => {
@@ -247,6 +256,7 @@ function layout() {
 function limites() {
   let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
   for (const [id] of EL) { const i = I(id); a = Math.min(a, i.x); b = Math.min(b, i.y); c = Math.max(c, i.x + i.w); d = Math.max(d, i.y + i.h); }
+  for (const [id, e] of BN) { const n = notaDe(id); a = Math.min(a, n.x); b = Math.min(b, n.y); c = Math.max(c, n.x + e.offsetWidth); d = Math.max(d, n.y + e.offsetHeight); }
   return { x: a, y: b, w: c - a, h: d - b };
 }
 function aplica() { mundo.style.transform = `translate(${V.x}px,${V.y}px) scale(${V.z})`; $('zoom').textContent = Math.round(V.z * 100) + '%'; }
@@ -268,17 +278,20 @@ function voltar(de, para) {
   S.maps[S.maps.findIndex(x => x.id === m.id)] = m; render();
 }
 function selecionar(id) { EL.get(sel)?.classList.remove('sel'); sel = id; EL.get(id)?.classList.add('sel'); botoes(); painel(); }
-function editar(id, texto) {
-  const t = EL.get(id).firstChild; edit = id;
+const foca = (c, fim) => { c.focus(); const r = document.createRange(); r.selectNodeContents(c); if (fim) r.collapse(false); getSelection().removeAllRanges(); getSelection().addRange(r); };
+// abre os dois campos do card: o texto e, logo abaixo, o responsável (resp = começa por ele)
+function editar(id, texto, resp) {
+  const e = EL.get(id), t = e.firstChild; edit = id;
   if (texto != null) t.textContent = texto;
-  t.contentEditable = 'plaintext-only'; t.focus();
-  const r = document.createRange(); r.selectNodeContents(t); if (texto != null) r.collapse(false);
-  getSelection().removeAllRanges(); getSelection().addRange(r); layout();
+  let r = e.querySelector('.r'); if (!r) { r = document.createElement('span'); r.className = 'r'; t.after(r); }
+  t.contentEditable = r.contentEditable = 'plaintext-only';
+  foca(resp ? r : t, texto != null); layout();
 }
 function fimEdicao(grava = true) {
+  if (blocos.contains(document.activeElement)) document.activeElement.blur();   // grava a nota que estava sendo escrita
   if (!edit) return;
-  const n = I(edit).n, v = EL.get(edit).firstChild.innerText.replace(/\n+$/, ''); edit = null;
-  if (grava && v !== n.text) mudar(() => n.text = v); else render();
+  const e = EL.get(edit), n = I(edit).n, v = e.firstChild.innerText.replace(/\n+$/, ''), r = e.querySelector('.r').innerText.trim(); edit = null;
+  if (grava && (v !== n.text || r !== (n.resp || ''))) mudar(() => { n.text = v; n.resp = r || undefined; }); else render();
 }
 function novo(pai, pos, lado) {
   const nn = no(''); nn.lado = lado;
@@ -345,7 +358,6 @@ const dentro = (a, b) => { for (let x = I(b); x; x = x.p && I(x.p.id)) if (x.n.i
 function painel() {
   $('painel').hidden = !sel; if (!sel) return;
   const i = I(sel);
-  $('resp').value = i.n.resp || '';
   for (const b of $('cores').children) b.classList.toggle('at', (b.dataset.c || undefined) === i.n.color);
   $('bApaga').disabled = !i.p;
 }
@@ -355,7 +367,15 @@ for (const c of ['', ...CORES]) {
   b.onclick = () => { fimEdicao(); const n = I(sel).n; mudar(() => n.color = c || undefined); };
   $('cores').append(b);
 }
-$('resp').onchange = e => { const n = I(sel).n, v = e.target.value.trim(); if (v !== (n.resp || '')) mudar(() => n.resp = v || undefined); };
+// arrastar o balão por qualquer parte que não seja botão
+$('painel').addEventListener('pointerdown', e => {
+  if (e.button || e.target.closest('button')) return;
+  const p = $('painel'), x = e.clientX - p.offsetLeft, y = e.clientY - p.offsetTop, lim = (v, max) => Math.max(0, Math.min(v, max)) + 'px';
+  try { p.setPointerCapture(e.pointerId); } catch {}
+  p.classList.add('arr');
+  p.onpointermove = m => { p.style.left = lim(m.clientX - x, palco.clientWidth - p.offsetWidth); p.style.top = lim(m.clientY - y, palco.clientHeight - p.offsetHeight); };
+  p.onpointerup = p.onpointercancel = () => { p.onpointermove = null; p.classList.remove('arr'); };
+});
 const modelo = m => { fimEdicao(); if (vert() === (m === 'v')) return; mudar(() => mapa().modelo = m); centralizar(); };
 $('mH').onclick = () => modelo('h'); $('mV').onclick = () => modelo('v');
 $('bApaga').onclick = apagar;
@@ -365,9 +385,53 @@ $('bDesf').onclick = () => voltar(desf, ref); $('bRef').onclick = () => voltar(r
 // botão não rouba o foco: Enter/Tab continuam valendo para o mapa
 document.addEventListener('mousedown', e => { if (e.target.closest('button') && !dlg.open) e.preventDefault(); });
 
+// ---------- bloco de notas ----------
+// notas soltas do mapa (mapa().notas), em coordenadas do mundo: acompanham o zoom, saem na imagem e no arquivo. Arrasta pela faixa de cima.
+const blocos = $('notas'), BN = new Map(), notaDe = id => (mapa().notas || []).find(n => n.id === id);
+let arr = null;
+function desenhaNotas() {
+  blocos.textContent = ''; BN.clear();
+  for (const n of mapa().notas || []) {
+    const e = document.createElement('div'), h = document.createElement('div'), x = document.createElement('button'), t = document.createElement('div');
+    e.className = 'bn'; e.dataset.id = n.id; e.style.left = n.x + 'px'; e.style.top = n.y + 'px';
+    h.className = 'bh'; h.title = 'Arraste para mover'; x.textContent = '×'; x.title = 'Apagar nota';
+    t.className = 'bt'; t.contentEditable = 'plaintext-only'; t.textContent = n.text;
+    h.append(x); e.append(h, t); blocos.append(e); BN.set(n.id, e);
+  }
+}
+$('bNota').onclick = () => {
+  fimEdicao(); const id = uid(), k = (mapa().notas || []).length % 6 * 22;   // canto de cima, do lado oposto ao balão; cada nota nova um pouco deslocada
+  mudar(() => (mapa().notas ||= []).push({ id, x: Math.round((palco.clientWidth - 24 - V.x) / V.z - 210 - k), y: Math.round((24 - V.y) / V.z + k), text: '' }));
+  BN.get(id).lastChild.focus();
+};
+blocos.addEventListener('focusout', e => {
+  const b = e.target.closest('.bn'), n = b?.isConnected && notaDe(b.dataset.id), v = e.target.innerText.replace(/\n+$/, '');
+  if (n && v !== n.text) mudar(() => n.text = v);
+});
+blocos.addEventListener('click', e => {
+  const id = e.target.closest('.bh button')?.parentNode.parentNode.dataset.id;
+  if (id) mudar(() => mapa().notas = mapa().notas.filter(n => n.id !== id));
+});
+blocos.addEventListener('pointerdown', e => {
+  const h = e.target.closest('.bh'); if (!h || e.button || e.target.closest('button')) return;
+  const id = h.parentNode.dataset.id; fimEdicao(); document.activeElement.blur();   // pode redesenhar: daqui em diante a nota é buscada pelo id
+  arr = { id, x: e.clientX, y: e.clientY }; try { blocos.setPointerCapture(e.pointerId); } catch {}
+});
+blocos.addEventListener('pointermove', e => {
+  if (!arr) return;
+  const n = notaDe(arr.id), b = BN.get(arr.id); arr.mov = true; b.classList.add('arr');
+  b.style.left = n.x + (e.clientX - arr.x) / V.z + 'px'; b.style.top = n.y + (e.clientY - arr.y) / V.z + 'px';
+});
+const soltaNota = () => {
+  const a = arr; arr = null; if (!a?.mov) return;
+  const b = BN.get(a.id), x = Math.round(parseFloat(b.style.left)), y = Math.round(parseFloat(b.style.top));
+  mudar(() => { const n = notaDe(a.id); n.x = x; n.y = y; });
+};
+blocos.addEventListener('pointerup', soltaNota); blocos.addEventListener('pointercancel', soltaNota);
+
 // ---------- mouse ----------
 palco.addEventListener('pointerdown', e => {
-  if (e.button || e.target.closest('#painel,#ctl')) return;
+  if (e.button || e.target.closest('#painel,#ctl,.bn')) return;
   const el = e.target.closest('.n');
   const m = e.target.closest('.mais'); if (m) return criar(m.dataset.o);
   if (e.target.closest('.tg')) return recolher(el.dataset.id);
@@ -401,8 +465,8 @@ const solta = () => {
 };
 palco.addEventListener('pointerup', solta); palco.addEventListener('pointercancel', solta);
 palco.addEventListener('dblclick', e => {
-  const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('.n');
-  if (el && el.dataset.id !== edit) editar(el.dataset.id);
+  const a = document.elementFromPoint(e.clientX, e.clientY), el = a?.closest('.n');
+  if (el && el.dataset.id !== edit) editar(el.dataset.id, null, !!a.closest('.r'));
 });
 palco.addEventListener('wheel', e => {
   if (e.target.closest('#painel')) return;
@@ -410,7 +474,7 @@ palco.addEventListener('wheel', e => {
   zoomEm(Math.exp(-e.deltaY * .0015), e.clientX - r.left, e.clientY - r.top);
 }, { passive: false });
 nos.addEventListener('input', layout);
-nos.addEventListener('focusout', () => fimEdicao());
+nos.addEventListener('focusout', e => { if (!EL.get(edit)?.contains(e.relatedTarget)) fimEdicao(); });   // ir do texto para o responsável não fecha a edição
 
 // ---------- teclado ----------
 document.addEventListener('keydown', e => {
@@ -420,9 +484,15 @@ document.addEventListener('keydown', e => {
     if (k === 'Enter' && !e.shiftKey) { e.preventDefault(); fimEdicao(); }
     else if (k === 'Escape') fimEdicao(false);
     else if (k === 'Tab') { e.preventDefault(); filho(); }
+    else if (k === 'ArrowDown' || k === 'ArrowUp') {   // seta no fim do texto desce para o responsável; no começo do responsável, sobe
+      const c = EL.get(edit), t = c.firstChild, r = c.querySelector('.r'), desce = k === 'ArrowDown', de = desce ? t : r, s = getSelection();
+      if (document.activeElement !== de || !s.isCollapsed) return;
+      const g = document.createRange(); g.selectNodeContents(de); desce ? g.setStart(s.focusNode, s.focusOffset) : g.setEnd(s.focusNode, s.focusOffset);
+      if (!g.toString()) { e.preventDefault(); foca(desce ? r : t, true); }
+    }
     return;
   }
-  if (e.target.matches('input,textarea')) { if (k === 'Escape') e.target.blur(); return; }
+  if (e.target.matches('input,textarea,.bt')) { if (k === 'Escape') e.target.blur(); return; }
   if (cmd && k.toLowerCase() === 'z') { e.preventDefault(); return e.shiftKey ? voltar(ref, desf) : voltar(desf, ref); }
   if (cmd && k.toLowerCase() === 'y') { e.preventDefault(); return voltar(ref, desf); }
   if (cmd) return;
@@ -463,7 +533,7 @@ $('arq').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
     const j = JSON.parse(await f.text()); if (!j?.root) throw 0;
-    const m = { id: uid(), title: String(j.title || f.name.replace(/\.json$/i, '')), modelo: j.modelo === 'v' ? 'v' : 'h', root: limpa(j.root) };
+    const m = { id: uid(), title: String(j.title || f.name.replace(/\.json$/i, '')), modelo: j.modelo === 'v' ? 'v' : 'h', root: limpa(j.root), notas: limpaNotas(j.notas) };
     m.root.collapsed = false; S.maps.push(m); abrirMapa(m.id); dlg.close();
   } catch { $('bAbrir').textContent = 'Arquivo inválido'; setTimeout(() => $('bAbrir').textContent = 'Abrir arquivo', 2500); }
 };
@@ -504,6 +574,14 @@ async function imagem() {
       g.font = `${rs.fontWeight} ${rs.fontSize} P, sans-serif`; g.fillStyle = rs.color;
       for (const l of quebra(g, i.n.resp, larg + 1)) { g.fillText(l, tx, y + rl / 2); y += rl; }
     }
+  }
+  for (const [id, e] of BN) {   // nota sai sem a faixa de arrastar
+    const n = notaDe(id), t = e.lastChild, cs = getComputedStyle(t), px = v => parseFloat(cs[v]), lh = px('lineHeight'), y0 = n.y + t.offsetTop;
+    g.beginPath(); g.roundRect(n.x + .5, y0 + .5, e.offsetWidth - 1, e.offsetHeight - t.offsetTop - 1, 8);
+    g.fillStyle = '#fff'; g.fill(); g.strokeStyle = getComputedStyle(e).borderTopColor; g.lineWidth = 1; g.stroke();
+    g.font = `${cs.fontWeight} ${cs.fontSize} P, sans-serif`; g.fillStyle = cs.color; g.textAlign = 'left';
+    let y = y0 + px('paddingTop');
+    for (const l of quebra(g, n.text, t.clientWidth - 2 * px('paddingLeft') + 1)) { g.fillText(l, n.x + 1 + px('paddingLeft'), y + lh / 2); y += lh; }
   }
   return c;
 }
@@ -590,6 +668,44 @@ function teste() {
     mudar(() => cr.resp = 'Fulano de Tal\nCiclana'); 
     if (!EL.get(cr.id).querySelector('.r') || I(cr.id).h <= h0 || EL.get(cr.id).firstChild.className !== 't') throw 'responsável não apareceu no card';
     semSobrepor(); voltar(desf, ref);
+    // os dois campos ficam no próprio card: escrever o responsável já mostra, trocar de campo não fecha, Enter grava
+    editar(cr.id, null, true);
+    const fr = EL.get(cr.id).querySelector('.r');
+    if (document.activeElement !== fr || fr.textContent) throw 'campo do responsável não abriu no card';
+    fr.textContent = 'Ao vivo'; fr.dispatchEvent(new Event('input', { bubbles: true }));
+    if (I(cr.id).h <= h0) throw 'card não cresceu enquanto escrevia';
+    semSobrepor(); tecla('ArrowUp');
+    if (edit !== cr.id || document.activeElement !== EL.get(cr.id).firstChild) throw 'seta para cima não voltou ao texto sem fechar a edição';
+    tecla('ArrowDown'); if (document.activeElement !== fr) throw 'seta para baixo não desceu ao responsável';
+    tecla('Enter');
+    if (edit || I(cr.id).n.resp !== 'Ao vivo') throw 'responsável não gravou pelo card';
+    voltar(desf, ref); if (I(cr.id).n.resp || EL.get(cr.id).querySelector('.r')) throw 'desfazer não tirou o responsável';
+    selecionar(cr.id);
+    // o balão arrasta e não sai da tela
+    const pn = $('painel'), pp = (t, x, y) => pn.dispatchEvent(new PointerEvent(t, { clientX: x, clientY: y, bubbles: true, pointerId: 1 }));
+    pp('pointerdown', 30, 80); pp('pointermove', 330, 180); pp('pointerup', 330, 180);
+    if (pn.offsetLeft !== 316 || pn.offsetTop !== 116 || !sel) throw 'balão não arrastou';
+    pp('pointerdown', 330, 180); pp('pointermove', 9999, -9999); pp('pointerup', 9999, -9999);
+    if (pn.offsetTop !== 0 || pn.offsetLeft + pn.offsetWidth !== palco.clientWidth) throw 'balão saiu da tela';
+    pn.style.left = pn.style.top = '';
+    // bloco de notas: cria, escreve, arrasta pela faixa, desfaz e apaga
+    const q0 = BN.size; $('bNota').click();
+    const nid = mapa().notas.at(-1).id, bt = () => BN.get(nid).lastChild, bp = (t, x, y, el = BN.get(nid).firstChild) => el.dispatchEvent(new PointerEvent(t, { clientX: x, clientY: y, bubbles: true, pointerId: 1 }));
+    if (BN.size !== q0 + 1 || document.activeElement !== bt()) throw 'bloco de notas não abriu pronto para escrever';
+    const nr = BN.get(nid).getBoundingClientRect(), pr = palco.getBoundingClientRect();
+    if (nr.right > pr.right || nr.top < pr.top || nr.left < pr.left) throw 'nota nova nasceu fora da tela';
+    bt().textContent = 'Lembrete'; for (const k of ['Delete', 'x']) bt().dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+    if (IDX.size !== total) throw 'tecla dentro da nota mexeu no mapa';
+    const nx = notaDe(nid).x, ny = notaDe(nid).y;
+    bp('pointerdown', 500, 300); bp('pointermove', 400, 360, blocos); bp('pointerup', 400, 360, blocos);
+    if (notaDe(nid).text !== 'Lembrete') throw 'texto da nota não gravou ao arrastar';
+    if (notaDe(nid).x !== Math.round(nx - 100 / V.z) || notaDe(nid).y !== Math.round(ny + 60 / V.z)) throw 'nota não arrastou';
+    if (IDX.size !== total || !sel) throw 'arrastar a nota mexeu no mapa';
+    voltar(desf, ref); if (notaDe(nid).x !== nx || notaDe(nid).text !== 'Lembrete') throw 'desfazer não devolveu a nota ao lugar';
+    const lb = limites(), nn = notaDe(nid);
+    if (lb.x > nn.x || lb.y > nn.y || lb.x + lb.w < nn.x + 210) throw 'nota fica fora da imagem';
+    if (limpaNotas([{ x: 'a', text: 5 }])[0].x !== 0 || limpaNotas('x').length) throw 'nota inválida passou na importação';
+    BN.get(nid).querySelector('button').click(); if (BN.size !== q0) throw 'nota não apagou';
     if (limpa({ resp: 'A' }).resp !== 'A') throw 'responsável não passa na importação';
     if (limpa({ text: 1, color: 'red" onload="x', children: 'x' }).color) throw 'cor inválida passou';
     document.title = `TESTE OK ${total} tópicos`;
@@ -599,6 +715,7 @@ function teste() {
   if (location.search.includes('r')) { const k = mapa().root.children; mapa().root.resp = 'Nome do responsável'; k[0].resp = 'Nome do responsável'; k[1].resp = 'Primeiro nome\nSegundo nome'; k[0].children[2].resp = 'Nome do responsável'; k[4].resp = 'Nome do responsável'; render(); centralizar(); }
   if (location.search.includes('v')) { modelo('v'); selecionar(mapa().root.children[1].id); }
   else if (location.search.includes('s')) selecionar(mapa().root.children[1].id);
+  if (location.search.includes('b')) { mapa().notas = [{ id: 'n1', x: 330, y: -330, text: 'Lembrar de confirmar os nomes com a liderança\nReunião na quinta' }]; render(); centralizar(); }
   if (location.search.includes('png')) imagem().then(c => { c.style.cssText = 'position:fixed;inset:0;max-width:100%;max-height:100%;margin:auto;z-index:9'; document.body.append(c); });
 }
 </script>
