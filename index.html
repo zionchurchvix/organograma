@@ -80,13 +80,24 @@ header .local{font:500 11px P,sans-serif;letter-spacing:.24em;opacity:.7;white-s
 #cores button{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--linha);padding:0;font-size:10px;color:var(--cinza)}
 #cores button.at{box-shadow:0 0 0 2px var(--txt)}
 
-.bn{position:absolute;width:210px;background:#fff;border:1px solid var(--linha);border-radius:10px;box-shadow:0 6px 18px rgba(7,86,79,.12);overflow:hidden}
-.bn .bh{display:flex;justify-content:flex-end;height:20px;background:var(--claro);cursor:grab;touch-action:none}
-.bn .bh button{border:0;background:none;width:24px;padding:0;font:500 15px/20px P,sans-serif;color:var(--cinza)}
-.bn .bh button:hover{color:var(--txt)}
-.bn .bt{min-height:57px;padding:8px 10px;outline:0;font:400 13px/19px P,sans-serif;color:var(--txt);white-space:pre-wrap;overflow-wrap:anywhere;cursor:text}
-.bn .bt:empty::before{content:'Escreva aqui';opacity:.45}
-.bn.arr{opacity:.75}.bn.arr .bh{cursor:grabbing}
+#bloco{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;min-width:400px;min-height:240px;background:#fff;border:1px solid var(--linha);border-radius:14px;box-shadow:0 16px 44px rgba(7,86,79,.24);overflow:hidden;resize:both;z-index:6}
+#bloco .bh{flex:none;display:flex;align-items:center;gap:6px;height:44px;padding:0 8px 0 16px;background:var(--claro);cursor:grab;touch-action:none;user-select:none}
+#bloco.arr .bh{cursor:grabbing}
+#bloco .bh b{flex:1;font:600 14px P,sans-serif;color:var(--escuro)}
+#bloco .bh .b{padding:5px 10px}
+#bloco .bc{flex:1;display:flex;min-height:0}
+#bl{flex:none;width:190px;overflow:auto;border-right:1px solid var(--linha);background:#f6faf9;padding:6px}
+#bl button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:7px 9px}
+#bl button:hover{background:#edf5f3}
+#bl button.at{background:var(--claro)}
+#bl b,#bl span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bl b{font:600 13px/18px P,sans-serif;color:var(--txt)}
+#bl span{font:400 11px/16px P,sans-serif;color:var(--cinza)}
+#be{flex:1;min-width:0;overflow:auto;padding:10px 20px 22px;display:flex;flex-direction:column}
+#bd{text-align:center;font:400 11px P,sans-serif;color:var(--cinza);margin-bottom:8px}
+#bt{flex:1;outline:0;font:400 14px/22px P,sans-serif;color:var(--txt);white-space:pre-wrap;overflow-wrap:anywhere;cursor:text}
+#bt::first-line{font:600 20px/30px P,sans-serif;color:var(--escuro)}
+#bt:empty::before{content:'Escreva aqui';opacity:.4}
 
 #ctl{position:absolute;left:16px;bottom:16px;display:flex;gap:6px}
 #bApaga{width:100%;margin-top:14px}
@@ -117,13 +128,18 @@ dialog h3{margin:0;font:600 18px P,sans-serif;color:var(--escuro)}
 </header>
 
 <div id="palco">
-  <div id="mundo"><svg></svg><div id="nos"></div><div id="notas"></div></div>
+  <div id="mundo"><svg></svg><div id="nos"></div></div>
 
   <aside id="painel">
     <h4>Cor</h4>
     <div id="cores"></div>
     <button class="b" id="bApaga">Apagar tópico</button>
   </aside>
+
+  <section id="bloco" hidden>
+    <div class="bh" title="Arraste para mover"><b>Notas</b><button class="b" id="bnNova">Nova nota</button><button class="b" id="bnApaga">Apagar</button><button class="b" id="bnFecha" title="Fechar">×</button></div>
+    <div class="bc"><div id="bl"></div><div id="be"><div id="bd"></div><div id="bt" contenteditable="plaintext-only"></div></div></div>
+  </section>
 
   <div id="ctl">
     <button class="b" id="bMenos">−</button><button class="b" id="zoom">100%</button><button class="b" id="bMais">+</button>
@@ -171,8 +187,6 @@ const limpa = n => ({ id: uid(), text: String(n?.text ?? ''), collapsed: !!n?.co
   color: /^#[0-9a-f]{6}$/i.test(n?.color) ? n.color : undefined, lado: n?.lado === 1 || n?.lado === -1 ? n.lado : undefined, note: n?.note ? String(n.note) : undefined, resp: n?.resp ? String(n.resp) : undefined,
   children: (Array.isArray(n?.children) ? n.children : []).map(limpa) });
 
-const limpaNotas = v => (Array.isArray(v) ? v : []).map(n => ({ id: uid(), x: +n?.x || 0, y: +n?.y || 0, text: String(n?.text ?? '') }));
-
 let S = null;
 if (!TESTE) try { S = JSON.parse(localStorage.getItem(KEY)); } catch {}
 if (!S?.maps?.length) { const m = exemplo(); S = { maps: [m], cur: m.id }; }
@@ -215,7 +229,7 @@ function render() {
   })(r);
   if (sel && !IDX.has(sel)) sel = r.id;   // sel = null: nada selecionado
   if (sel) { while (!EL.has(sel)) sel = I(sel).p.id; EL.get(sel).classList.add('sel'); }
-  desenhaNotas(); botoes(); layout(); painel(); salvar();
+  botoes(); layout(); painel(); salvar();
 }
 
 const curva = (p, c) => {
@@ -256,7 +270,6 @@ function layout() {
 function limites() {
   let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
   for (const [id] of EL) { const i = I(id); a = Math.min(a, i.x); b = Math.min(b, i.y); c = Math.max(c, i.x + i.w); d = Math.max(d, i.y + i.h); }
-  for (const [id, e] of BN) { const n = notaDe(id); a = Math.min(a, n.x); b = Math.min(b, n.y); c = Math.max(c, n.x + e.offsetWidth); d = Math.max(d, n.y + e.offsetHeight); }
   return { x: a, y: b, w: c - a, h: d - b };
 }
 function aplica() { mundo.style.transform = `translate(${V.x}px,${V.y}px) scale(${V.z})`; $('zoom').textContent = Math.round(V.z * 100) + '%'; }
@@ -288,7 +301,6 @@ function editar(id, texto, resp) {
   foca(resp ? r : t, texto != null); layout();
 }
 function fimEdicao(grava = true) {
-  if (blocos.contains(document.activeElement)) document.activeElement.blur();   // grava a nota que estava sendo escrita
   if (!edit) return;
   const e = EL.get(edit), n = I(edit).n, v = e.firstChild.innerText.replace(/\n+$/, ''), r = e.querySelector('.r').innerText.trim(); edit = null;
   if (grava && (v !== n.text || r !== (n.resp || ''))) mudar(() => { n.text = v; n.resp = r || undefined; }); else render();
@@ -367,15 +379,18 @@ for (const c of ['', ...CORES]) {
   b.onclick = () => { fimEdicao(); const n = I(sel).n; mudar(() => n.color = c || undefined); };
   $('cores').append(b);
 }
-// arrastar o balão por qualquer parte que não seja botão
-$('painel').addEventListener('pointerdown', e => {
-  if (e.button || e.target.closest('button')) return;
-  const p = $('painel'), x = e.clientX - p.offsetLeft, y = e.clientY - p.offsetTop, lim = (v, max) => Math.max(0, Math.min(v, max)) + 'px';
-  try { p.setPointerCapture(e.pointerId); } catch {}
-  p.classList.add('arr');
-  p.onpointermove = m => { p.style.left = lim(m.clientX - x, palco.clientWidth - p.offsetWidth); p.style.top = lim(m.clientY - y, palco.clientHeight - p.offsetHeight); };
-  p.onpointerup = p.onpointercancel = () => { p.onpointermove = null; p.classList.remove('arr'); };
-});
+// arrastar pela pega (o balão inteiro, ou a faixa da janela de notas), sem sair da tela
+function arrastavel(el, pega = el, fim) {
+  pega.addEventListener('pointerdown', e => {
+    if (e.button || e.target.closest('button')) return;
+    const x = e.clientX - el.offsetLeft, y = e.clientY - el.offsetTop, lim = (v, max) => Math.max(0, Math.min(v, max)) + 'px';
+    try { pega.setPointerCapture(e.pointerId); } catch {}
+    el.classList.add('arr');
+    pega.onpointermove = m => { el.style.left = lim(m.clientX - x, palco.clientWidth - el.offsetWidth); el.style.top = lim(m.clientY - y, palco.clientHeight - el.offsetHeight); };
+    pega.onpointerup = pega.onpointercancel = () => { pega.onpointermove = null; el.classList.remove('arr'); fim?.(); };
+  });
+}
+arrastavel($('painel'));
 const modelo = m => { fimEdicao(); if (vert() === (m === 'v')) return; mudar(() => mapa().modelo = m); centralizar(); };
 $('mH').onclick = () => modelo('h'); $('mV').onclick = () => modelo('v');
 $('bApaga').onclick = apagar;
@@ -386,52 +401,53 @@ $('bDesf').onclick = () => voltar(desf, ref); $('bRef').onclick = () => voltar(r
 document.addEventListener('mousedown', e => { if (e.target.closest('button') && !dlg.open) e.preventDefault(); });
 
 // ---------- bloco de notas ----------
-// notas soltas do mapa (mapa().notas), em coordenadas do mundo: acompanham o zoom, saem na imagem e no arquivo. Arrasta pela faixa de cima.
-const blocos = $('notas'), BN = new Map(), notaDe = id => (mapa().notas || []).find(n => n.id === id);
-let arr = null;
-function desenhaNotas() {
-  blocos.textContent = ''; BN.clear();
-  for (const n of mapa().notas || []) {
-    const e = document.createElement('div'), h = document.createElement('div'), x = document.createElement('button'), t = document.createElement('div');
-    e.className = 'bn'; e.dataset.id = n.id; e.style.left = n.x + 'px'; e.style.top = n.y + 'px';
-    h.className = 'bh'; h.title = 'Arraste para mover'; x.textContent = '×'; x.title = 'Apagar nota';
-    t.className = 'bt'; t.contentEditable = 'plaintext-only'; t.textContent = n.text;
-    h.append(x); e.append(h, t); blocos.append(e); BN.set(n.id, e);
+// um aplicativo à parte dentro da página: janela que arrasta pela faixa e muda de tamanho pelo canto de baixo.
+// As notas são dele (chave zion-notas), fora dos mapas, do desfazer e da imagem.
+const KN = 'zion-notas', bloco = $('bloco'), bt = $('bt');
+let N = null;
+if (!TESTE) try { N = JSON.parse(localStorage.getItem(KN)); } catch {}
+if (!Array.isArray(N?.notas)) N = { notas: [] };
+// notas soltas da versão anterior ficavam dentro do mapa: passam para cá
+for (const m of S.maps) { for (const n of m.notas || []) if (n.text) N.notas.push({ id: uid(), text: String(n.text), t: Date.now() }); delete m.notas; }
+const gravaN = () => { if (!TESTE) try { localStorage.setItem(KN, JSON.stringify(N)); } catch {} };
+const notaAt = () => N.notas.find(n => n.id === N.cur) || N.notas[0];
+const guardaJanela = () => { if (!bloco.hidden) { N.g = { x: bloco.offsetLeft, y: bloco.offsetTop, w: bloco.offsetWidth, h: bloco.offsetHeight }; gravaN(); } };
+function listaN() {   // como no aplicativo de notas: a primeira linha é o título, a mais recente fica em cima
+  $('bl').textContent = '';
+  for (const n of [...N.notas].sort((a, b) => b.t - a.t)) {
+    const [tit, ...resto] = n.text.trim().split('\n'), b = document.createElement('button'), h = document.createElement('b'), p = document.createElement('span');
+    h.textContent = tit || 'Nova nota'; p.textContent = new Date(n.t).toLocaleDateString('pt-BR') + '  ' + (resto.join(' ').trim() || 'Sem mais texto');
+    if (n === notaAt()) b.className = 'at';
+    b.onclick = () => abreN(n.id); b.append(h, p); $('bl').append(b);
   }
 }
-$('bNota').onclick = () => {
-  fimEdicao(); const id = uid(), k = (mapa().notas || []).length % 6 * 22;   // canto de cima, do lado oposto ao balão; cada nota nova um pouco deslocada
-  mudar(() => (mapa().notas ||= []).push({ id, x: Math.round((palco.clientWidth - 24 - V.x) / V.z - 210 - k), y: Math.round((24 - V.y) / V.z + k), text: '' }));
-  BN.get(id).lastChild.focus();
+const dataN = n => $('bd').textContent = new Date(n.t).toLocaleString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+function abreN(id) { N.cur = id; const n = notaAt(); bt.textContent = n.text; dataN(n); $('bnApaga').textContent = 'Apagar'; listaN(); gravaN(); }
+function novaN() { const n = { id: uid(), text: '', t: Date.now() }; N.notas.push(n); abreN(n.id); bt.focus(); }
+function mostraN(v) {
+  bloco.hidden = !v; N.aberto = v;
+  if (v) {
+    const g = N.g || { w: 560, h: 380, x: palco.clientWidth - 580, y: 20 }, w = Math.min(g.w, palco.clientWidth), h = Math.min(g.h, palco.clientHeight);
+    bloco.style.cssText = `width:${w}px;height:${h}px;left:${Math.max(0, Math.min(g.x, palco.clientWidth - w))}px;top:${Math.max(0, Math.min(g.y, palco.clientHeight - h))}px`;
+    N.notas.length ? abreN(notaAt().id) : novaN();
+  }
+  gravaN();
+}
+bt.oninput = () => { const n = notaAt(); n.text = bt.innerText.replace(/\n$/, ''); n.t = Date.now(); dataN(n); listaN(); gravaN(); };
+$('bNota').onclick = () => { fimEdicao(); mostraN(bloco.hidden); };
+$('bnFecha').onclick = () => mostraN(false);
+$('bnNova').onclick = novaN;
+$('bnApaga').onclick = e => {
+  if (e.target.textContent === 'Apagar') return e.target.textContent = 'Confirmar';
+  N.notas = N.notas.filter(n => n !== notaAt()); N.notas.length ? abreN([...N.notas].sort((a, b) => b.t - a.t)[0].id) : novaN();
 };
-blocos.addEventListener('focusout', e => {
-  const b = e.target.closest('.bn'), n = b?.isConnected && notaDe(b.dataset.id), v = e.target.innerText.replace(/\n+$/, '');
-  if (n && v !== n.text) mudar(() => n.text = v);
-});
-blocos.addEventListener('click', e => {
-  const id = e.target.closest('.bh button')?.parentNode.parentNode.dataset.id;
-  if (id) mudar(() => mapa().notas = mapa().notas.filter(n => n.id !== id));
-});
-blocos.addEventListener('pointerdown', e => {
-  const h = e.target.closest('.bh'); if (!h || e.button || e.target.closest('button')) return;
-  const id = h.parentNode.dataset.id; fimEdicao(); document.activeElement.blur();   // pode redesenhar: daqui em diante a nota é buscada pelo id
-  arr = { id, x: e.clientX, y: e.clientY }; try { blocos.setPointerCapture(e.pointerId); } catch {}
-});
-blocos.addEventListener('pointermove', e => {
-  if (!arr) return;
-  const n = notaDe(arr.id), b = BN.get(arr.id); arr.mov = true; b.classList.add('arr');
-  b.style.left = n.x + (e.clientX - arr.x) / V.z + 'px'; b.style.top = n.y + (e.clientY - arr.y) / V.z + 'px';
-});
-const soltaNota = () => {
-  const a = arr; arr = null; if (!a?.mov) return;
-  const b = BN.get(a.id), x = Math.round(parseFloat(b.style.left)), y = Math.round(parseFloat(b.style.top));
-  mudar(() => { const n = notaDe(a.id); n.x = x; n.y = y; });
-};
-blocos.addEventListener('pointerup', soltaNota); blocos.addEventListener('pointercancel', soltaNota);
+arrastavel(bloco, bloco.querySelector('.bh'), guardaJanela);
+new ResizeObserver(guardaJanela).observe(bloco);
+if (N.aberto) mostraN(true);
 
 // ---------- mouse ----------
 palco.addEventListener('pointerdown', e => {
-  if (e.button || e.target.closest('#painel,#ctl,.bn')) return;
+  if (e.button || e.target.closest('#painel,#ctl,#bloco')) return;
   const el = e.target.closest('.n');
   const m = e.target.closest('.mais'); if (m) return criar(m.dataset.o);
   if (e.target.closest('.tg')) return recolher(el.dataset.id);
@@ -469,7 +485,7 @@ palco.addEventListener('dblclick', e => {
   if (el && el.dataset.id !== edit) editar(el.dataset.id, null, !!a.closest('.r'));
 });
 palco.addEventListener('wheel', e => {
-  if (e.target.closest('#painel')) return;
+  if (e.target.closest('#painel,#bloco')) return;
   e.preventDefault(); const r = palco.getBoundingClientRect();
   zoomEm(Math.exp(-e.deltaY * .0015), e.clientX - r.left, e.clientY - r.top);
 }, { passive: false });
@@ -492,7 +508,7 @@ document.addEventListener('keydown', e => {
     }
     return;
   }
-  if (e.target.matches('input,textarea,.bt')) { if (k === 'Escape') e.target.blur(); return; }
+  if (e.target.closest('input,textarea,#bloco')) { if (k === 'Escape') e.target.blur(); return; }
   if (cmd && k.toLowerCase() === 'z') { e.preventDefault(); return e.shiftKey ? voltar(ref, desf) : voltar(desf, ref); }
   if (cmd && k.toLowerCase() === 'y') { e.preventDefault(); return voltar(ref, desf); }
   if (cmd) return;
@@ -533,7 +549,7 @@ $('arq').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
     const j = JSON.parse(await f.text()); if (!j?.root) throw 0;
-    const m = { id: uid(), title: String(j.title || f.name.replace(/\.json$/i, '')), modelo: j.modelo === 'v' ? 'v' : 'h', root: limpa(j.root), notas: limpaNotas(j.notas) };
+    const m = { id: uid(), title: String(j.title || f.name.replace(/\.json$/i, '')), modelo: j.modelo === 'v' ? 'v' : 'h', root: limpa(j.root) };
     m.root.collapsed = false; S.maps.push(m); abrirMapa(m.id); dlg.close();
   } catch { $('bAbrir').textContent = 'Arquivo inválido'; setTimeout(() => $('bAbrir').textContent = 'Abrir arquivo', 2500); }
 };
@@ -574,14 +590,6 @@ async function imagem() {
       g.font = `${rs.fontWeight} ${rs.fontSize} P, sans-serif`; g.fillStyle = rs.color;
       for (const l of quebra(g, i.n.resp, larg + 1)) { g.fillText(l, tx, y + rl / 2); y += rl; }
     }
-  }
-  for (const [id, e] of BN) {   // nota sai sem a faixa de arrastar
-    const n = notaDe(id), t = e.lastChild, cs = getComputedStyle(t), px = v => parseFloat(cs[v]), lh = px('lineHeight'), y0 = n.y + t.offsetTop;
-    g.beginPath(); g.roundRect(n.x + .5, y0 + .5, e.offsetWidth - 1, e.offsetHeight - t.offsetTop - 1, 8);
-    g.fillStyle = '#fff'; g.fill(); g.strokeStyle = getComputedStyle(e).borderTopColor; g.lineWidth = 1; g.stroke();
-    g.font = `${cs.fontWeight} ${cs.fontSize} P, sans-serif`; g.fillStyle = cs.color; g.textAlign = 'left';
-    let y = y0 + px('paddingTop');
-    for (const l of quebra(g, n.text, t.clientWidth - 2 * px('paddingLeft') + 1)) { g.fillText(l, n.x + 1 + px('paddingLeft'), y + lh / 2); y += lh; }
   }
   return c;
 }
@@ -688,24 +696,27 @@ function teste() {
     pp('pointerdown', 330, 180); pp('pointermove', 9999, -9999); pp('pointerup', 9999, -9999);
     if (pn.offsetTop !== 0 || pn.offsetLeft + pn.offsetWidth !== palco.clientWidth) throw 'balão saiu da tela';
     pn.style.left = pn.style.top = '';
-    // bloco de notas: cria, escreve, arrasta pela faixa, desfaz e apaga
-    const q0 = BN.size; $('bNota').click();
-    const nid = mapa().notas.at(-1).id, bt = () => BN.get(nid).lastChild, bp = (t, x, y, el = BN.get(nid).firstChild) => el.dispatchEvent(new PointerEvent(t, { clientX: x, clientY: y, bubbles: true, pointerId: 1 }));
-    if (BN.size !== q0 + 1 || document.activeElement !== bt()) throw 'bloco de notas não abriu pronto para escrever';
-    const nr = BN.get(nid).getBoundingClientRect(), pr = palco.getBoundingClientRect();
-    if (nr.right > pr.right || nr.top < pr.top || nr.left < pr.left) throw 'nota nova nasceu fora da tela';
-    bt().textContent = 'Lembrete'; for (const k of ['Delete', 'x']) bt().dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
-    if (IDX.size !== total) throw 'tecla dentro da nota mexeu no mapa';
-    const nx = notaDe(nid).x, ny = notaDe(nid).y;
-    bp('pointerdown', 500, 300); bp('pointermove', 400, 360, blocos); bp('pointerup', 400, 360, blocos);
-    if (notaDe(nid).text !== 'Lembrete') throw 'texto da nota não gravou ao arrastar';
-    if (notaDe(nid).x !== Math.round(nx - 100 / V.z) || notaDe(nid).y !== Math.round(ny + 60 / V.z)) throw 'nota não arrastou';
-    if (IDX.size !== total || !sel) throw 'arrastar a nota mexeu no mapa';
-    voltar(desf, ref); if (notaDe(nid).x !== nx || notaDe(nid).text !== 'Lembrete') throw 'desfazer não devolveu a nota ao lugar';
-    const lb = limites(), nn = notaDe(nid);
-    if (lb.x > nn.x || lb.y > nn.y || lb.x + lb.w < nn.x + 210) throw 'nota fica fora da imagem';
-    if (limpaNotas([{ x: 'a', text: 5 }])[0].x !== 0 || limpaNotas('x').length) throw 'nota inválida passou na importação';
-    BN.get(nid).querySelector('button').click(); if (BN.size !== q0) throw 'nota não apagou';
+    // bloco de notas: janela à parte, com lista de notas, que arrasta e não mexe no mapa
+    $('bNota').click();
+    if (bloco.hidden || N.notas.length !== 1 || document.activeElement !== bt) throw 'bloco de notas não abriu pronto para escrever';
+    const escreve = v => { bt.textContent = v; bt.dispatchEvent(new Event('input', { bubbles: true })); }, item = v => [...$('bl').children].find(b => b.textContent.includes(v));
+    escreve('Reunião\nlevar a lista');
+    for (const k of ['Delete', 'x', 'Tab']) bt.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+    if (IDX.size !== total || edit) throw 'tecla dentro da nota mexeu no mapa';
+    if ($('bl').querySelector('.at b').textContent !== 'Reunião' || !item('levar a lista')) throw 'a lista não mostra título e resumo da nota';
+    $('bnNova').click(); escreve('Segunda');
+    if (N.notas.length !== 2 || $('bl').children.length !== 2 || !item('Segunda').classList.contains('at')) throw 'nova nota não entrou na lista';
+    item('Reunião').click(); if (bt.textContent !== 'Reunião\nlevar a lista') throw 'trocar de nota não abriu o texto dela';
+    const jx = bloco.offsetLeft, jy = bloco.offsetTop, bh = bloco.querySelector('.bh'), bp = (t, x, y) => bh.dispatchEvent(new PointerEvent(t, { clientX: x, clientY: y, bubbles: true, pointerId: 1 }));
+    bp('pointerdown', 900, 80); bp('pointermove', 700, 130); bp('pointerup', 700, 130);
+    if (bloco.offsetLeft !== jx - 200 || bloco.offsetTop !== jy + 50 || !sel) throw 'janela de notas não arrastou';
+    bp('pointerdown', 700, 130); bp('pointermove', -9999, 9999); bp('pointerup', -9999, 9999);
+    if (bloco.offsetLeft !== 0 || bloco.offsetTop + bloco.offsetHeight !== palco.clientHeight) throw 'janela de notas saiu da tela';
+    if (getComputedStyle(bloco).resize !== 'both') throw 'janela de notas não muda de tamanho';
+    $('bnApaga').click(); if (N.notas.length !== 2) throw 'apagou a nota sem confirmar';
+    $('bnApaga').click(); if (N.notas.length !== 1 || bt.textContent !== 'Segunda') throw 'nota não apagou';
+    $('bnFecha').click(); if (!bloco.hidden || IDX.size !== total) throw 'janela de notas não fechou';
+    N = { notas: [] };
     if (limpa({ resp: 'A' }).resp !== 'A') throw 'responsável não passa na importação';
     if (limpa({ text: 1, color: 'red" onload="x', children: 'x' }).color) throw 'cor inválida passou';
     document.title = `TESTE OK ${total} tópicos`;
@@ -715,7 +726,7 @@ function teste() {
   if (location.search.includes('r')) { const k = mapa().root.children; mapa().root.resp = 'Nome do responsável'; k[0].resp = 'Nome do responsável'; k[1].resp = 'Primeiro nome\nSegundo nome'; k[0].children[2].resp = 'Nome do responsável'; k[4].resp = 'Nome do responsável'; render(); centralizar(); }
   if (location.search.includes('v')) { modelo('v'); selecionar(mapa().root.children[1].id); }
   else if (location.search.includes('s')) selecionar(mapa().root.children[1].id);
-  if (location.search.includes('b')) { mapa().notas = [{ id: 'n1', x: 330, y: -330, text: 'Lembrar de confirmar os nomes com a liderança\nReunião na quinta' }]; render(); centralizar(); }
+  if (location.search.includes('b')) { N.notas = [{ id: 'a', text: 'Reunião de quinta\nConfirmar os nomes com a liderança\nLevar o organograma impresso', t: Date.now() }, { id: 'b', text: 'Pendências\nFalar com o financeiro', t: Date.now() - 864e5 }]; mostraN(true); }
   if (location.search.includes('png')) imagem().then(c => { c.style.cssText = 'position:fixed;inset:0;max-width:100%;max-height:100%;margin:auto;z-index:9'; document.body.append(c); });
 }
 </script>
